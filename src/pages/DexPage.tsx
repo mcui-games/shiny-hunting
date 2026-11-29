@@ -118,7 +118,7 @@ function DexTile({ sp, shiny }: { sp: Species; shiny: boolean }) {
   else if (entry.state === 'gone') tag = <Pill tone="neutral">{STATUS_LABEL[latest?.status ?? ''] ?? 'Gone'}</Pill>;
   else if (goal && progress?.kind !== 'done') {
     tag = progress?.kind === 'evolve' ? <Pill tone="teal">Have {progress.from}</Pill>
-      : <Pill tone={goal.priority === 'hunting' ? 'ember' : 'teal'}>{PRIORITY_LABEL[goal.priority] ?? 'Goal'}</Pill>;
+      : <Pill tone="teal">{PRIORITY_LABEL[goal.priority] ?? 'Goal'}</Pill>;
   }
   return <MiniTile sp={sp} shiny={shiny} tone={tone} tags={tag} menu={<GoalMenu species={sp.name} goal={goal} />} />;
 }

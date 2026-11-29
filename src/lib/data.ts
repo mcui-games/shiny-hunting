@@ -385,16 +385,16 @@ export function normalizeGoals(input: Record<string, unknown>[], resolve: Resolv
     if (seen.has(sp)) { issues.push(`Entry ${i + 1}: ${sp} is listed twice; kept the first.`); return; }
     seen.add(sp);
     row.species = sp;
-    // Tiers: hunting, s, a, b. Older files: a hunting status, P1 or "current" -> hunting;
-    // P2 or "future" -> s; P3 -> a; blank or "unplanned" -> b.
+    // Tiers: s, a, b. Older files: the old Hunting tier, a hunting status, P1, P2, "current" or
+    // "future" -> s; P3 -> a; blank or "unplanned" -> b.
     const p = row.priority.toLowerCase().replace(/\s*tier$/, '');
     const legacyStatus = Object.prototype.hasOwnProperty.call(raw, 'status') ? String(raw.status).toLowerCase() : '';
-    const LEGACY: Record<string, string> = { p1: 'hunting', current: 'hunting', p2: 's', future: 's', p3: 'a', '': 'b', unplanned: 'b' };
-    if (legacyStatus === 'hunting') row.priority = 'hunting';
+    const LEGACY: Record<string, string> = { hunting: 's', p1: 's', current: 's', p2: 's', future: 's', p3: 'a', '': 'b', unplanned: 'b' };
+    if (legacyStatus === 'hunting') row.priority = 's';
     else if ((PRIORITIES as readonly string[]).includes(p)) row.priority = p;
     else if (p in LEGACY) row.priority = LEGACY[p];
     else {
-      issues.push(`Entry ${i + 1}: tier "${row.priority}" should be hunting, s, a or b. Put it in B tier.`);
+      issues.push(`Entry ${i + 1}: tier "${row.priority}" should be s, a or b. Put it in B tier.`);
       row.priority = DEFAULT_PRIORITY;
     }
     rows.push(row);

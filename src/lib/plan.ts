@@ -39,8 +39,8 @@ export interface PlanCard {
 
 export type Plan = Record<Season, PlanCard[]>;
 
-const WEIGHT: Record<string, number> = { hunting: 8, s: 4, a: 2, b: 1 };
-const ORDER: Record<string, number> = { hunting: 0, s: 1, a: 2, b: 3 };
+const WEIGHT: Record<string, number> = { s: 4, a: 2, b: 1 };
+const ORDER: Record<string, number> = { s: 0, a: 1, b: 2 };
 
 interface Target { name: string; id: number; priority: string; line: Set<number> }
 interface Slot { key: string; row: HordeRow; season: Season; time: number; comp: Share[]; shares: Map<string, number>; dupes: number }
@@ -170,7 +170,7 @@ export function buildPlan(game: Game, goals: PlanGoal[], caught: ReadonlySet<num
         cards.push(card(t, first, times, false));
       }
     }
-    plan[season] = cards.sort((a, b) => (ORDER[a.priority] ?? 3) - (ORDER[b.priority] ?? 3) || a.name.localeCompare(b.name));
+    plan[season] = cards.sort((a, b) => (ORDER[a.priority] ?? 2) - (ORDER[b.priority] ?? 2) || a.name.localeCompare(b.name));
   }
   return plan;
 }
@@ -182,7 +182,7 @@ function less(a: number[], b: number[]) {
 }
 const equal = (a: number[], b: number[]) => a.every((v, i) => v === b[i]);
 const sortByTier = (names: string[], byName: Map<string, Target>) =>
-  names.sort((a, b) => (ORDER[byName.get(a)!.priority] ?? 3) - (ORDER[byName.get(b)!.priority] ?? 3) || a.localeCompare(b));
+  names.sort((a, b) => (ORDER[byName.get(a)!.priority] ?? 2) - (ORDER[byName.get(b)!.priority] ?? 2) || a.localeCompare(b));
 
 /** Family ids of every shiny in your log that you actually caught (kept, sold or traded; not fled). */
 export function caughtFamilies(game: Game, catches: { species: string; status: string }[]): Set<number> {

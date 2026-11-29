@@ -265,7 +265,7 @@ describe('evolutions and goals', () => {
   const familyOf = (n: string) => game.byName.get(n)?.family;
 
   it('an unevolved Litwick leaves the Chandelure goal at "evolve to finish"', () => {
-    const p = goalProgress({ species: 'Chandelure', priority: 'hunting', notes: '' }, [litwick], game);
+    const p = goalProgress({ species: 'Chandelure', priority: 's', notes: '' }, [litwick], game);
     expect(p.kind).toBe('evolve');
     if (p.kind === 'evolve') expect(p.steps.map((s) => game.name(s.id))).toEqual(['Lampent', 'Chandelure']);
   });

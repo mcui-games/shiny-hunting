@@ -1,7 +1,7 @@
 import { useStore } from '../lib/store';
 import { PRIORITIES, PRIORITY_LABEL, type GoalRow } from '../lib/types';
 
-/** Which tier a goal is in (Hunting / S / A / B), and remove. */
+/** Which tier a goal is in (S / A / B), and remove. */
 export function GoalControls({ goal }: { goal: GoalRow }) {
   const store = useStore();
   return (

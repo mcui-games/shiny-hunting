@@ -6,9 +6,19 @@ import { useDerived } from '../lib/derived';
 import { href } from '../lib/router';
 import { currentSpecies } from '../lib/stats';
 import { useStore } from '../lib/store';
-import { PRIORITIES, PRIORITY_LABEL, type CatchStatus, type GoalRow } from '../lib/types';
+import type { HuntKind } from '../lib/game';
+import { PRIORITIES, PRIORITY_LABEL, PRIORITY_SHORT, type CatchStatus, type GoalRow } from '../lib/types';
 
 const byName = <T extends { name: string }>(a: T, b: T) => a.name.localeCompare(b.name);
+const TIER_ORDER: Record<string, number> = { s: 0, a: 1, b: 2 };
+const byTier = (a: GoalRow, b: GoalRow) => (TIER_ORDER[a.priority] ?? 2) - (TIER_ORDER[b.priority] ?? 2) || a.species.localeCompare(b.species);
+
+/** Goals you can't hunt in a 5x horde get their own rows under the tiers, ordered by tier. */
+const SECTIONS: { kind: HuntKind; tier: string; label: string }[] = [
+  { kind: 'egg', tier: 'egg', label: 'Eggs' },
+  { kind: 'fishing', tier: 'fishing', label: 'Fishing' },
+  { kind: '3x', tier: 'three', label: '3x only' },
+];
 
 export function HomePage() {
   const d = useDerived()!;
@@ -27,8 +37,11 @@ export function HomePage() {
   }
   const owned = [...groups.values()].sort((a, b) => byName(a, b) || (a.status === 'kept' ? -1 : b.status === 'kept' ? 1 : 0));
 
-  // Planned: goals not yet owned.
+  // Planned: goals not yet owned, split by how you'd hunt them.
   const planned = rows.goals.filter((g) => d.progress.get(g.species)?.kind !== 'done');
+  const kindOf = (g: GoalRow) => d.game.huntKind(d.game.byName.get(g.species)!);
+  const sectioned = new Set<HuntKind>(SECTIONS.map((x) => x.kind));
+  const tiered = planned.filter((g) => !sectioned.has(kindOf(g)));
 
   return (
     <div className="stack" style={{ gap: 28 }}>
@@ -57,12 +70,21 @@ export function HomePage() {
             })}
           </TierRow>
           {PRIORITIES.map((p) => {
-            const items = planned.filter((g) => g.priority === p).map((g) => ({ ...g, name: g.species })).sort(byName);
+            const items = tiered.filter((g) => g.priority === p).map((g) => ({ ...g, name: g.species })).sort(byName);
             return (
               <TierRow key={p} tier={p} label={PRIORITY_LABEL[p]} count={items.length}>
                 {items.length === 0
                   ? <span className="tier-empty">Empty. Use ⋯ on any tile here or in the Dex.</span>
                   : items.map((g) => <PlannedTile key={g.species} goal={g} />)}
+              </TierRow>
+            );
+          })}
+          {SECTIONS.map(({ kind, tier, label }) => {
+            const items = planned.filter((g) => kindOf(g) === kind).sort(byTier);
+            if (!items.length) return null;
+            return (
+              <TierRow key={tier} tier={tier} label={label} count={items.length}>
+                {items.map((g) => <PlannedTile key={g.species} goal={g} showTier />)}
               </TierRow>
             );
           })}
@@ -85,12 +107,14 @@ function TierRow({ tier, label, count, children }: { tier: string; label: string
   );
 }
 
-function PlannedTile({ goal }: { goal: GoalRow }) {
+function PlannedTile({ goal, showTier }: { goal: GoalRow; showTier?: boolean }) {
   const d = useDerived()!;
   const sp = d.game.byName.get(goal.species)!;
   const progress = d.progress.get(goal.species);
   return (
-    <MiniTile sp={sp} tags={progress?.kind === 'evolve' && <Pill tone="teal">Have {progress.from}</Pill>}
-      menu={<GoalMenu species={goal.species} goal={goal} />} />
+    <MiniTile sp={sp} tags={<>
+      {showTier && <span className={`tier-mark tier-mark--${goal.priority}`} title={PRIORITY_LABEL[goal.priority]}>{PRIORITY_SHORT[goal.priority]}</span>}
+      {progress?.kind === 'evolve' && <Pill tone="teal">Have {progress.from}</Pill>}
+    </>} menu={<GoalMenu species={goal.species} goal={goal} />} />
   );
 }

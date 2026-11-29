@@ -27,10 +27,10 @@ export function goalProgress(goal: GoalRow, catches: CatchRow[], game: Game): Go
   return { kind: 'open' };
 }
 
-const PRIORITY_ORDER: Record<string, number> = { hunting: 0, s: 1, a: 2, b: 3 };
+const PRIORITY_ORDER: Record<string, number> = { s: 0, a: 1, b: 2 };
 
 export function sortGoals(goals: GoalRow[]): GoalRow[] {
   return [...goals].sort((a, b) =>
-    (PRIORITY_ORDER[a.priority] ?? 3) - (PRIORITY_ORDER[b.priority] ?? 3) ||
+    (PRIORITY_ORDER[a.priority] ?? 2) - (PRIORITY_ORDER[b.priority] ?? 2) ||
     a.species.localeCompare(b.species));
 }

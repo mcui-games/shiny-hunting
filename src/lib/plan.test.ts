@@ -25,7 +25,7 @@ describe('seasonal plan', () => {
   });
 
   it('counts the whole line and lists the rest of the horde', () => {
-    const plan = buildPlan(game, [{ species: 'Camerupt', priority: 'hunting' }]);
+    const plan = buildPlan(game, [{ species: 'Camerupt', priority: 's' }]);
     const c = plan.Autumn.find((x) => x.name === 'Camerupt')!;
     expect(c.share).toBe(50);
     expect(c.others.length).toBeGreaterThan(0);
@@ -42,7 +42,7 @@ describe('seasonal plan', () => {
 
   it('sorts each season by tier, then name', () => {
     const plan = buildPlan(game, [
-      { species: 'Manectric', priority: 'a' }, { species: 'Alakazam', priority: 'hunting' }, { species: 'Psyduck', priority: 'a' },
+      { species: 'Manectric', priority: 'a' }, { species: 'Alakazam', priority: 's' }, { species: 'Psyduck', priority: 'a' },
     ]);
     expect(plan.Winter.map((c) => c.name)).toEqual(['Alakazam', 'Manectric', 'Psyduck']);
   });
@@ -66,7 +66,7 @@ describe('duplicates in the plan', () => {
   const caught = (...names: string[]) => new Set(names.map((n) => game.byName.get(n)!.family));
   it('prefers a horde whose filler you have not caught when shares tie', () => {
     const owned = caught('Boldore', 'Aron', 'Heatmor');
-    const plan = buildPlan(game, [{ species: 'Haxorus', priority: 'hunting' }], owned);
+    const plan = buildPlan(game, [{ species: 'Haxorus', priority: 's' }], owned);
     const autumn = plan.Autumn.find((c) => c.name === 'Haxorus')!;
     expect(autumn.row.area).toBe('Victory Road (Outside)');
     expect(autumn.others).toEqual([{ name: 'Vullaby', share: 60, caught: false }]);
@@ -77,7 +77,7 @@ describe('duplicates in the plan', () => {
     expect(pick.others.some((o) => o.caught)).toBe(false);
   });
   it('never trades goal share for fewer duplicates', () => {
-    const plan = buildPlan(game, [{ species: 'Haxorus', priority: 'hunting' }], caught('Woobat', 'Mienfoo', 'Vullaby', 'Boldore', 'Aron', 'Heatmor'));
+    const plan = buildPlan(game, [{ species: 'Haxorus', priority: 's' }], caught('Woobat', 'Mienfoo', 'Vullaby', 'Boldore', 'Aron', 'Heatmor'));
     for (const s of ['Spring', 'Summer', 'Autumn'] as const) expect(plan[s].find((c) => c.name === 'Haxorus')!.share).toBe(40);
   });
 });
