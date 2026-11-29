@@ -8,7 +8,7 @@
 <!-- stats:start -->
 | Shinies | Encounters | Per shiny | Luck | Latest |
 |:-:|:-:|:-:|:-:|:-:|
-| **18** (17 kept, 1 sold) | 490,384 | 27,244 | 0.99× | Claydol (caught as Baltoy), 2026-11-28 |
+| **19** (18 kept, 1 sold) | 496,519 | 26,133 | 1.03× | Machamp (caught as Machop), 2026-11-29 |
 <!-- stats:end -->
 
 <p align="center"><sub>Luck is shinies found vs. expected at 1 in 27,000 (donator status).</sub></p>
