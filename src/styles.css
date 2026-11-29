@@ -505,5 +505,6 @@ input:-webkit-autofill, input:-webkit-autofill:hover, input:-webkit-autofill:foc
 .plan-meta .pill { font-size: 10.5px; padding: 1px 7px; }
 .plan-with { color: var(--lagoon-deep); font-weight: 600; }
 .plan-horde { font-size: 11px; color: var(--moss); }
+.plan-dupe { opacity: .45; }
 @media (max-width: 1000px) { .plan { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
 @media (max-width: 600px) { .plan { grid-template-columns: minmax(0, 1fr); } }
