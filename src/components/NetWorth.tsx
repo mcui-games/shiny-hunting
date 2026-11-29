@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState, type FormEvent } from 'react';
 import { formatValue, parseValue } from '../lib/data';
-import { isOwned } from '../lib/stats';
+import { isOwned, worthSeries } from '../lib/stats';
+import { WorthChart } from './WorthChart';
 import { useStore } from '../lib/store';
 import { WORTH_ITEMS, WORTH_LABEL } from '../lib/types';
 
@@ -16,6 +17,8 @@ export function NetWorth() {
   const manual = Object.fromEntries(store.rows.worth.map((w) => [w.item, parseValue(w.value) ?? 0]));
   const total = shinies + WORTH_ITEMS.reduce((s, i) => s + (manual[i] ?? 0), 0);
   const [editing, setEditing] = useState(false);
+  const base = WORTH_ITEMS.reduce((s, i) => s + (manual[i] ?? 0), 0);
+  const series = worthSeries(store.rows.caught, base, (c) => parseValue(c.value));
 
   const line = (label: string, n: number, note?: string) => (
     <div className="worth-line">
@@ -41,6 +44,7 @@ export function NetWorth() {
           {WORTH_ITEMS.map((i) => <div key={i}>{line(WORTH_LABEL[i], manual[i] ?? 0)}</div>)}
         </div>
       )}
+      {!editing && series.length > 1 && <WorthChart points={series} />}
     </section>
   );
 }
