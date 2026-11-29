@@ -1,0 +1,87 @@
+import { useEffect, useMemo, useRef, useState, type PointerEvent } from 'react';
+import { formatValue } from '../lib/data';
+import { currentSpecies, type WorthPoint } from '../lib/stats';
+
+const H = 132;
+const PAD = { top: 10, right: 8, bottom: 20, left: 40 };
+const dateLabel = (t: number) => new Date(t).toLocaleDateString('en-US', { month: 'short', day: 'numeric' });
+
+/**
+ * Step chart of net worth over time: flat at the starting amount, a step up on each kept
+ * shiny's catch, then flat to today. Hover (or drag on touch) to read any step.
+ */
+export function WorthChart({ points, now = Date.now() }: { points: WorthPoint[]; now?: number }) {
+  const box = useRef<HTMLDivElement>(null);
+  const [w, setW] = useState(320);
+  const [active, setActive] = useState<number | null>(null);
+
+  useEffect(() => {
+    const el = box.current;
+    if (!el || typeof ResizeObserver === 'undefined') return;
+    const ro = new ResizeObserver(([e]) => setW(Math.max(200, Math.round(e.contentRect.width))));
+    ro.observe(el);
+    return () => ro.disconnect();
+  }, []);
+
+  const geo = useMemo(() => {
+    const t0 = points[0].time;
+    const t1 = Math.max(now, points[points.length - 1].time + 1);
+    const lo = points[0].total;
+    const hi = points[points.length - 1].total;
+    const span = hi - lo || 1;
+    const yMin = Math.max(0, lo - span * 0.08);
+    const yMax = hi + span * 0.08;
+    const x = (t: number) => PAD.left + ((t - t0) / (t1 - t0)) * (w - PAD.left - PAD.right);
+    const y = (v: number) => PAD.top + (1 - (v - yMin) / (yMax - yMin)) * (H - PAD.top - PAD.bottom);
+    let d = `M${x(t0)},${y(lo)}`;
+    for (const p of points.slice(1)) d += ` H${x(p.time)} V${y(p.total)}`;
+    d += ` H${x(t1)}`;
+    const area = `${d} V${H - PAD.bottom} H${x(t0)} Z`;
+    return { x, y, d, area, t0, t1, lo, hi };
+  }, [points, now, w]);
+
+  function onMove(e: PointerEvent<SVGSVGElement>) {
+    const r = e.currentTarget.getBoundingClientRect();
+    const px = e.clientX - r.left;
+    // The step in effect at this x: the last point at or before it.
+    let i = 0;
+    for (let k = 0; k < points.length; k++) if (geo.x(points[k].time) <= px) i = k;
+    setActive(i);
+  }
+
+  const a = active !== null ? points[active] : null;
+  const summary = `Net worth went from ${formatValue(geo.lo)} on ${dateLabel(geo.t0)} to ${formatValue(geo.hi)} today, over ${points.length - 1} shinies.`;
+
+  return (
+    <div className="worth-chart" ref={box}>
+      <div className="worth-chart-read small" aria-live="polite">
+        {a ? (
+          a.catch
+            ? <><strong>{currentSpecies(a.catch)}</strong> <span className="worth-chart-add">+{formatValue(a.added)}</span> <span className="muted">· {dateLabel(a.time)} →</span> <span className="mono">{formatValue(a.total)}</span></>
+            : <><span className="muted">Start · cosmetics + Pokeyen · {dateLabel(a.time)} →</span> <span className="mono">{formatValue(a.total)}</span></>
+        ) : <span className="muted">Over time · hover or tap a step</span>}
+      </div>
+      <svg width={w} height={H} role="img" aria-label={summary}
+        onPointerMove={onMove} onPointerDown={onMove} onPointerLeave={() => setActive(null)}>
+        <line className="worth-chart-axis" x1={PAD.left} x2={w - PAD.right} y1={H - PAD.bottom} y2={H - PAD.bottom} />
+        {[geo.lo, geo.hi].map((v) => (
+          <g key={v}>
+            <line className="worth-chart-grid" x1={PAD.left} x2={w - PAD.right} y1={geo.y(v)} y2={geo.y(v)} />
+            <text className="worth-chart-tick" x={PAD.left - 6} y={geo.y(v)} dy="0.32em" textAnchor="end">{formatValue(v)}</text>
+          </g>
+        ))}
+        <text className="worth-chart-tick" x={PAD.left} y={H - 5} textAnchor="start">{dateLabel(geo.t0)}</text>
+        <text className="worth-chart-tick" x={w - PAD.right} y={H - 5} textAnchor="end">Today</text>
+        <path className="worth-chart-area" d={geo.area} />
+        <path className="worth-chart-line" d={geo.d} />
+        {points.slice(1).map((p) => <circle key={p.catch!.id} className="worth-chart-dot" cx={geo.x(p.time)} cy={geo.y(p.total)} r={2.5} />)}
+        {a && (
+          <g pointerEvents="none">
+            <line className="worth-chart-guide" x1={geo.x(a.time)} x2={geo.x(a.time)} y1={PAD.top} y2={H - PAD.bottom} />
+            <circle className="worth-chart-hot" cx={geo.x(a.time)} cy={geo.y(a.total)} r={4.5} />
+          </g>
+        )}
+      </svg>
+    </div>
+  );
+}

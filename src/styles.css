@@ -335,6 +335,19 @@ select:hover, .select:hover { color: var(--ink); border-color: var(--moss); }
 .worth-lines { display: flex; flex-direction: column; gap: 6px; }
 .worth-line { display: flex; justify-content: space-between; align-items: baseline; gap: 12px; font-size: 14px; }
 .worth-line .mono { font-weight: 600; }
+.worth-chart { border-top: 1px solid var(--line); padding-top: 10px; min-width: 0; }
+.worth-chart svg { display: block; touch-action: pan-y; cursor: crosshair; }
+.worth-chart-read { min-height: 20px; margin-bottom: 4px; }
+.worth-chart-read .mono { font-weight: 700; color: var(--gold-ink); }
+.worth-chart-add { color: var(--lagoon); font-weight: 600; }
+.worth-chart-line { fill: none; stroke: var(--lagoon); stroke-width: 2; stroke-linejoin: round; }
+.worth-chart-area { fill: var(--lagoon-soft); }
+.worth-chart-dot { fill: var(--paper); stroke: var(--lagoon); stroke-width: 1.5; }
+.worth-chart-hot { fill: var(--sparkle); stroke: var(--paper); stroke-width: 2; }
+.worth-chart-guide { stroke: var(--line-strong); stroke-dasharray: 3 3; }
+.worth-chart-grid { stroke: var(--line); stroke-dasharray: 2 4; }
+.worth-chart-axis { stroke: var(--line-strong); }
+.worth-chart-tick { font: 500 10.5px var(--mono); fill: var(--moss); }
 @media (max-width: 900px) { .stats-top { grid-template-columns: minmax(0, 1fr); } }
 
 /* ---------- suggestion dropdown (Combobox) ---------- */

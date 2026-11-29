@@ -6,7 +6,8 @@ import { Game, hordeSpots, huntSummary, shareIn } from './game';
 import { gameTime, nextSeason, untilLabel, upcomingPhases } from './clock';
 import { goalProgress } from './goals';
 import { suggestedNote } from './notes';
-import { chanceWithin, DexIndex, poissonAtLeast, summarize } from './stats';
+import { catchTime, chanceWithin, DexIndex, poissonAtLeast, summarize, worthSeries } from './stats';
+import { parseValue } from './data';
 import { CATCH_COLUMNS, type CatchRow, type GameData } from './types';
 
 const game = new Game(JSON.parse(readFileSync(resolvePath(__dirname, '../../public/data/pokemon.json'), 'utf8')) as GameData);
@@ -367,5 +368,29 @@ describe('clock schedule', () => {
     expect(untilLabel(a, new Date('2026-10-01T00:00:40Z'))).toBe('in 40 s');
     expect(untilLabel(a, new Date('2026-10-01T00:12:00Z'))).toBe('in 12 m');
     expect(untilLabel(a, new Date('2026-10-01T01:05:00Z'))).toBe('in 1 h 05 m');
+  });
+});
+
+describe('worthSeries', () => {
+  const row = (o: Partial<CatchRow>): CatchRow => ({ ...Object.fromEntries(CATCH_COLUMNS.map((k) => [k, ''])), ...o } as CatchRow);
+  const caught = [
+    row({ id: 'b', species: 'B', caught_at: '2026-10-02 09:00', status: 'kept', value: '2000000' }),
+    row({ id: 'a', species: 'A', caught_at: '2026-09-23 21:04', status: 'kept', value: '2500000' }),
+    row({ id: 's', species: 'S', caught_at: '2026-09-30 22:59', status: 'sold', value: '3800000' }),
+    row({ id: 'n', species: 'N', caught_at: '2026-10-05', status: 'kept', value: '' }),
+  ];
+  it('starts at the base on the first catch, steps up per kept valued shiny, skips sold', () => {
+    const pts = worthSeries(caught, 17_000_000, (c) => parseValue(c.value));
+    expect(pts.map((p) => p.total)).toEqual([17_000_000, 19_500_000, 21_500_000]);
+    expect(pts[0].time).toBe(catchTime('2026-09-23 21:04'));
+    expect(pts.map((p) => p.catch?.id ?? null)).toEqual([null, 'a', 'b']);
+  });
+  it('is empty with nothing kept and valued', () => {
+    expect(worthSeries([], 5, () => 1)).toEqual([]);
+  });
+  it('ends at the kept shinies total for the repo data', () => {
+    const pts = worthSeries(repoCaught.rows, 0, (c) => parseValue(c.value));
+    const kept = repoCaught.rows.filter((c) => c.status === 'kept').reduce((s, c) => s + (parseValue(c.value) ?? 0), 0);
+    expect(pts[pts.length - 1].total).toBe(kept);
   });
 });

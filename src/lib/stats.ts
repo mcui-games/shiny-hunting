@@ -136,3 +136,35 @@ export class DexIndex {
 }
 
 export const formatCount = (n: number | null | undefined) => (n === null || n === undefined ? '—' : n.toLocaleString('en-US'));
+
+/** One step on the net worth graph: the running total right after this shiny was caught. */
+export interface WorthPoint { time: number; total: number; added: number; catch: CatchRow | null }
+
+/** "2026-09-23 21:04" (or just the date) -> local time in ms. Junk -> null. */
+export function catchTime(raw: string | undefined): number | null {
+  const m = /^(\d{4})-(\d{2})-(\d{2})(?:[ T](\d{1,2}):(\d{2}))?/.exec((raw ?? '').trim());
+  if (!m) return null;
+  const t = new Date(+m[1], +m[2] - 1, +m[3], m[4] ? +m[4] : 0, m[5] ? +m[5] : 0).getTime();
+  return Number.isNaN(t) ? null : t;
+}
+
+/**
+ * Net worth over time. Starts at `base` (cosmetics + Pokeyen as entered today) on the first
+ * kept shiny's catch date, then steps up by each kept, valued shiny's value when it was caught.
+ * Sold, traded or fled shinies don't count; neither do kept ones with no value or no date.
+ */
+export function worthSeries(caught: CatchRow[], base: number, value: (c: CatchRow) => number | null): WorthPoint[] {
+  const steps = caught
+    .filter(isOwned)
+    .map((c) => ({ c, time: catchTime(c.caught_at), v: value(c) }))
+    .filter((x): x is { c: CatchRow; time: number; v: number } => x.time !== null && x.v !== null)
+    .sort((a, b) => a.time - b.time);
+  if (steps.length === 0) return [];
+  const out: WorthPoint[] = [{ time: steps[0].time, total: base, added: 0, catch: null }];
+  let total = base;
+  for (const s of steps) {
+    total += s.v;
+    out.push({ time: s.time, total, added: s.v, catch: s.c });
+  }
+  return out;
+}
