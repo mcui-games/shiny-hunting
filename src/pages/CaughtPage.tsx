@@ -56,7 +56,9 @@ function LogItem({ c, open, onToggle }: { c: CatchRow; open: boolean; onToggle: 
   const sp = d.game.byName.get(now);
   const when = formatWhen(c.caught_at);
   const detailId = `log-${c.id}`;
-  const value = c.status === 'kept' ? parseValue(c.value) : null;
+  // Sold shinies still show what they went for (blue, not counted in net worth).
+  const sold = c.status === 'sold';
+  const value = c.status === 'kept' || sold ? parseValue(c.value) : null;
   return (
     <li className={`log-item${c.status === 'kept' ? '' : ' log-item--gone'}`}>
       <button type="button" className="log-row" aria-expanded={open} aria-controls={detailId} onClick={onToggle}>
@@ -67,7 +69,7 @@ function LogItem({ c, open, onToggle }: { c: CatchRow; open: boolean; onToggle: 
         </span>
         <span className="log-when">{when.date}{when.time ? ` · ${when.time}` : ''}</span>
         <span className="log-enc" title="Encounters">{c.encounters ? formatCount(Number(c.encounters)) : '—'}</span>
-        <span className="log-value" title={value !== null ? `Value: ${value.toLocaleString('en-US')}` : undefined}>{value !== null ? formatValue(value) : ''}</span>
+        <span className={`log-value${sold ? ' log-value--sold' : ''}`} title={value !== null ? `${sold ? 'Sold for' : 'Value'}: ${value.toLocaleString('en-US')}` : undefined}>{value !== null ? formatValue(value) : ''}</span>
         <svg className="log-chev" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M6 9l6 6 6-6" /></svg>
       </button>
       {open && <LogDetail id={detailId} c={c} />}
