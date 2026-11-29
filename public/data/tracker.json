@@ -18,7 +18,8 @@
     {"id":"s015","species":"Horsea","current_form":"Kingdra","caught_at":"2026-11-15 19:45","encounters":24442,"method":"5x horde","location":"Dragon's Den (B1F)","season":"Autumn","nature":"Quirky","status":"kept","value":3000000,"screenshot":"s015-horsea.webp","note":"Damp"},
     {"id":"s016","species":"Meowth","caught_at":"2026-11-16 12:05","encounters":2973,"method":"5x horde","location":"Treasure Beach","season":"Autumn","status":"kept","value":2000000,"screenshot":"s016-meowth.webp"},
     {"id":"s017","species":"Koffing","current_form":"Weezing","caught_at":"2026-11-17 22:48","encounters":7182,"method":"5x horde","location":"Burned Tower (B1F)","season":"Autumn","nature":"Bashful","status":"kept","value":2000000,"screenshot":"s017-koffing.webp","note":"Reactive Gas"},
-    {"id":"s018","species":"Baltoy","current_form":"Claydol","caught_at":"2026-11-28 21:25","encounters":86406,"method":"5x horde","location":"Route 111","season":"Autumn","nature":"Naughty","status":"kept","value":2000000,"screenshot":"s018-baltoy.webp"}
+    {"id":"s018","species":"Baltoy","current_form":"Claydol","caught_at":"2026-11-28 21:25","encounters":86406,"method":"5x horde","location":"Route 111","season":"Autumn","nature":"Naughty","status":"kept","value":2000000,"screenshot":"s018-baltoy.webp"},
+    {"id":"s019","species":"Machop","current_form":"Machamp","caught_at":"2026-11-29 14:47","encounters":6135,"method":"5x horde","location":"Jagged Pass","season":"Autumn","nature":"Bashful","status":"kept","screenshot":"s019-machop.webp"}
   ],
   "goals": [
     {"species":"Aerodactyl","priority":"a"},
