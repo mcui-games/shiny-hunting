@@ -2,7 +2,7 @@
 
 <p align="center">
   My PokeMMO shiny log: what I own, what I'm hunting next, and a dex to plan from.<br>
-  <a href="https://mcui1997.github.io/shiny-hunting/"><b>Open the site →</b></a>
+  <a href="https://mcui-games.github.io/shiny-hunting/"><b>Open the site →</b></a>
 </p>
 
 <!-- stats:start -->

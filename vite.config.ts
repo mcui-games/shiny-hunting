@@ -34,7 +34,7 @@ function securityHeaders(): Plugin {
   };
 }
 
-// GitHub Pages serves this repo at https://mcui1997.github.io/shiny-hunting/
+// GitHub Pages serves this repo at https://mcui-games.github.io/shiny-hunting/
 export default defineConfig({
   base: '/shiny-hunting/',
   plugins: [react(), securityHeaders()],
