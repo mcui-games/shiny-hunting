@@ -45,12 +45,8 @@ export function Shell({ route, children }: { route: Route; children: ReactNode }
   return (
     <div className="wrap">
       <header className="header">
-        <a className="brand" href={href.home()}>
+        <a className="brand" href={href.home()} aria-label="Shiny Hunting home" title="Home">
           <span className="brand-mark"><SparkleIcon size={22} /></span>
-          <span>
-            <span className="brand-name">Shiny Hunting</span>
-            <span className="brand-sub">PokeMMO Shiny Log</span>
-          </span>
         </a>
         <Clock />
         <nav className="nav" aria-label="Main">
