@@ -3,7 +3,8 @@ import { createPortal } from 'react-dom';
 import { formatValue, parseValue } from '../lib/data';
 import { useDerived } from '../lib/derived';
 import { HUNT_KIND_LABEL, huntSummary, seasonsLabel } from '../lib/game';
-import { bestSpot, placeType, timesLabel } from '../lib/plan';
+import { bestSpot, caughtFamilies, placeType, timesLabel } from '../lib/plan';
+import { useStore } from '../lib/store';
 import { currentSpecies, formatCount } from '../lib/stats';
 import type { CatchRow, Species } from '../lib/types';
 import { STATUS_LABEL } from './ui';
@@ -66,7 +67,8 @@ function Catches({ sp, catches }: { sp: Species; catches: CatchRow[] }) {
 
 function Hunt({ sp }: { sp: Species }) {
   const d = useDerived()!;
-  const spot = useMemo(() => bestSpot(d.game, sp.name), [d.game, sp.name]);
+  const { rows } = useStore();
+  const spot = useMemo(() => bestSpot(d.game, sp.name, caughtFamilies(d.game, rows.caught)), [d.game, sp.name, rows.caught]);
   const kind = d.game.huntKind(sp);
   if (!spot) {
     const other = huntSummary(sp).other;

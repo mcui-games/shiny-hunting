@@ -60,3 +60,24 @@ describe('best spot (tile hover card)', () => {
     expect(bestSpot(game, 'Lapras')).toBeNull();
   });
 });
+
+describe('duplicates in the plan', () => {
+  // Every 5x horde with Axew or Fraxure is 40% of it; the other 60% is one species.
+  const caught = (...names: string[]) => new Set(names.map((n) => game.byName.get(n)!.family));
+  it('prefers a horde whose filler you have not caught when shares tie', () => {
+    const owned = caught('Boldore', 'Aron', 'Heatmor');
+    const plan = buildPlan(game, [{ species: 'Haxorus', priority: 'hunting' }], owned);
+    const autumn = plan.Autumn.find((c) => c.name === 'Haxorus')!;
+    expect(autumn.row.area).toBe('Victory Road (Outside)');
+    expect(autumn.others).toEqual([{ name: 'Vullaby', share: 60, caught: false }]);
+    // Summer has only duplicate hordes; it still shows one, flagged as caught.
+    const summer = plan.Summer.find((c) => c.name === 'Haxorus')!;
+    expect(summer.others.every((o) => o.caught)).toBe(true);
+    const pick = SEASONS.flatMap((s) => plan[s]).find((c) => c.planned)!;
+    expect(pick.others.some((o) => o.caught)).toBe(false);
+  });
+  it('never trades goal share for fewer duplicates', () => {
+    const plan = buildPlan(game, [{ species: 'Haxorus', priority: 'hunting' }], caught('Woobat', 'Mienfoo', 'Vullaby', 'Boldore', 'Aron', 'Heatmor'));
+    for (const s of ['Spring', 'Summer', 'Autumn'] as const) expect(plan[s].find((c) => c.name === 'Haxorus')!.share).toBe(40);
+  });
+});

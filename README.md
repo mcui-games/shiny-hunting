@@ -8,7 +8,7 @@
 <!-- stats:start -->
 | Shinies | Encounters | Per shiny | Luck | Latest |
 |:-:|:-:|:-:|:-:|:-:|
-| **17** (16 kept, 1 sold) | 403,978 | 23,763 | 1.14× | Weezing (caught as Koffing), 2026-11-17 |
+| **18** (17 kept, 1 sold) | 490,384 | 27,244 | 0.99× | Claydol (caught as Baltoy), 2026-11-28 |
 <!-- stats:end -->
 
 <p align="center"><sub>Luck is shinies found vs. expected at 1 in 27,000 (donator status).</sub></p>

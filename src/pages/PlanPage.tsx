@@ -3,7 +3,8 @@ import { Sprite } from '../components/Sprite';
 import { Pill } from '../components/ui';
 import { gameTime } from '../lib/clock';
 import { useDerived } from '../lib/derived';
-import { onlyLabel, placeType, buildPlan, timesLabel, type PlanCard } from '../lib/plan';
+import { buildPlan, caughtFamilies, onlyLabel, placeType, timesLabel, type PlanCard } from '../lib/plan';
+import { useStore } from '../lib/store';
 import { usePref } from '../lib/prefs';
 import { href } from '../lib/router';
 import { PRIORITIES, PRIORITY_LABEL, SEASONS } from '../lib/types';
@@ -13,11 +14,12 @@ type Filter = 'all' | 'plan' | 'limited';
 /** Every open goal with a 5x horde, by season, in tier order. Gold rows are where the plan hunts it. */
 export function PlanPage() {
   const d = useDerived()!;
+  const { rows } = useStore();
   const [filter, setFilter] = usePref<Filter>('plan-filter', 'all');
   const plan = useMemo(() => {
     const open = [...d.goals.values()].filter((g) => d.progress.get(g.species)?.kind === 'open');
-    return buildPlan(d.game, open);
-  }, [d]);
+    return buildPlan(d.game, open, caughtFamilies(d.game, rows.caught));
+  }, [d, rows.caught]);
 
   // Start from the season it is in-game now.
   const now = gameTime(new Date()).season;
@@ -87,7 +89,11 @@ function PlanRow({ c }: { c: PlanCard }) {
             {only && <Pill tone="ghost">{only}</Pill>}
           </span>
         )}
-        {c.others.length > 0 && <span className="plan-horde mono">w/ {c.others.map((o) => `${o.name} ${o.share}%`).join(' · ')}</span>}
+        {c.others.length > 0 && (
+          <span className="plan-horde mono">w/ {c.others.map((o, i) => (
+            <span key={o.name}>{i > 0 && ' · '}<span className={o.caught ? 'plan-dupe' : undefined} title={o.caught ? 'Already caught' : undefined}>{o.name} {o.share}%</span></span>
+          ))}</span>
+        )}
       </span>
     </a>
   );
