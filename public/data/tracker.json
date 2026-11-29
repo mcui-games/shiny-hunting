@@ -2,7 +2,7 @@
   "version": 1,
   "caught": [
     {"id":"s001","species":"Aron","current_form":"Aggron","caught_at":"2026-09-23 21:04","encounters":26321,"method":"5x horde","location":"Mistralton Cave (2F)","season":"Spring","nature":"Adamant","status":"kept","value":2500000,"screenshot":"s001-aron.webp"},
-    {"id":"s002","species":"Heatmor","caught_at":"2026-09-30 22:59","encounters":36178,"method":"5x horde","location":"Victory Road (Outside)","season":"Summer","status":"sold","screenshot":"s002-heatmor.webp"},
+    {"id":"s002","species":"Heatmor","caught_at":"2026-09-30 22:59","encounters":36178,"method":"5x horde","location":"Victory Road (Outside)","season":"Summer","status":"sold","value":3800000,"screenshot":"s002-heatmor.webp"},
     {"id":"s003","species":"Krokorok","current_form":"Krookodile","caught_at":"2026-10-02 09:33","encounters":5717,"method":"5x horde","location":"Relic Castle (B2F)","season":"Summer","nature":"Impish","status":"kept","value":2000000,"screenshot":"s003-krokorok.webp"},
     {"id":"s004","species":"Haunter","current_form":"Gengar","caught_at":"2026-10-05 18:39","encounters":17852,"method":"5x horde","location":"Bell Tower (9F)","season":"Summer","nature":"Bold","status":"kept","value":2300000,"screenshot":"s004-haunter.webp"},
     {"id":"s005","species":"Torkoal","caught_at":"2026-10-09 10:16","encounters":21201,"method":"5x horde","location":"Magma Hideout","season":"Summer","status":"kept","value":2500000,"screenshot":"s005-torkoal.webp"},
