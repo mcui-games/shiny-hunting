@@ -419,6 +419,7 @@ input:-webkit-autofill, input:-webkit-autofill:hover, input:-webkit-autofill:foc
 .log-when { font-size: 14px; color: var(--neutral-ink); text-align: right; }
 .log-enc { font: 700 15px var(--mono); text-align: right; }
 .log-value { font: 700 15px var(--mono); text-align: right; color: var(--gold-ink); }
+.log-value--sold { color: #2F5FA8; }
 .log-chev { color: var(--moss); transition: transform .15s ease; justify-self: end; }
 .log-row[aria-expanded='true'] .log-chev { transform: rotate(180deg); }
 .log-detail { display: grid; grid-template-columns: minmax(0, 1.5fr) minmax(260px, 1fr); gap: 18px 24px; padding: 4px 18px 20px; }
