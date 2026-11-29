@@ -261,7 +261,6 @@ select:hover, .select:hover { color: var(--ink); border-color: var(--moss); }
 .h1--species { font-size: 32px; }
 .track { display: flex; flex-direction: column; gap: 10px; padding-top: 12px; border-top: 1px solid var(--line); }
 .goal-controls { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
-.btn--hunting { background: var(--ember-soft); border-color: var(--ember); color: var(--ember-ink); }
 .abilities { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; }
 .abilities li { display: grid; grid-template-columns: 170px 1fr; gap: 12px; padding: 9px 0; border-top: 1px solid #EDF1EE; font-size: 14px; }
 .abilities li:first-child { border-top: 0; padding-top: 2px; }
@@ -362,18 +361,22 @@ input:-webkit-autofill, input:-webkit-autofill:hover, input:-webkit-autofill:foc
 .tier-count { font: 600 12px var(--mono); opacity: .75; }
 .tier--owned .tier-label { background: var(--gilt); color: var(--gold-ink); }
 .tier--owned .tier-name { font-size: 17px; }
-.tier--hunting .tier-label { background: var(--ember-soft); color: var(--ember-ink); }
-.tier--hunting .tier-name { font-size: 17px; }
 .tier--s .tier-label { background: #FADCD3; color: #8F2D17; }
 .tier--a .tier-label { background: #FCE8CC; color: #7F4A06; }
 .tier--b .tier-label { background: #E7F0DC; color: #3D5A1E; }
+.tier--egg .tier-label, .tier--fishing .tier-label, .tier--three .tier-label { background: #EEF1EF; color: var(--neutral-ink); }
+.tier--egg .tier-name, .tier--fishing .tier-name, .tier--three .tier-name { font-size: 17px; }
+.tier-mark { font: 800 10.5px/1 var(--display); padding: 3px 6px; border-radius: 999px; }
+.tier-mark--s { background: #FADCD3; color: #8F2D17; }
+.tier-mark--a { background: #FCE8CC; color: #7F4A06; }
+.tier-mark--b { background: #E7F0DC; color: #3D5A1E; }
 .tier-name { font-size: 28px; }
 .tier-items { align-content: start; }
 .tier-empty { grid-column: 1 / -1; align-self: center; color: var(--moss); font-size: 14px; padding: 12px 4px; }
 @media (max-width: 560px) {
   .tier { grid-template-columns: minmax(0, 1fr); gap: 8px; padding: 8px; }
   .tier-label { flex-direction: row; justify-content: space-between; padding: 6px 12px; }
-  .tier-name, .tier--owned .tier-name, .tier--hunting .tier-name { font-size: 16px; }
+  .tier .tier-name { font-size: 16px; }
 }
 
 /* ---------- hunt badge (5x / 3x / egg / other) ---------- */
@@ -484,7 +487,6 @@ input:-webkit-autofill, input:-webkit-autofill:hover, input:-webkit-autofill:foc
 .plan-head { display: flex; align-items: baseline; justify-content: space-between; gap: 8px; padding: 0 4px; }
 .plan-head .h3 { color: var(--season); display: inline-flex; align-items: center; gap: 6px; }
 .plan-tier { align-self: flex-start; font-size: 11px; font-weight: 700; text-transform: uppercase; letter-spacing: .05em; padding: 3px 8px; border-radius: 999px; }
-.plan-tier--hunting { background: var(--ember-soft); color: var(--ember-ink); }
 .plan-tier--s { background: #FADCD3; color: #8F2D17; }
 .plan-tier--a { background: #FCE8CC; color: #7F4A06; }
 .plan-tier--b { background: #E7F0DC; color: #3D5A1E; }

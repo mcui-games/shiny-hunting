@@ -68,7 +68,7 @@ describe('tracker.json round trip', () => {
   it('reading then writing the same data gives identical text', () => {
     const text = toTrackerJson({
       caught: [full({ id: 's001', species: 'Aron', current_form: 'Aggron', caught_at: '2026-09-23 21:04', encounters: '26321', status: 'kept', tag: 'cosmetic' })],
-      goals: [{ species: 'Chandelure', priority: 'hunting', notes: '' }],
+      goals: [{ species: 'Chandelure', priority: 's', notes: '' }],
       notes: [],
     });
     const raw = parseTracker(text);
@@ -173,7 +173,13 @@ describe('normalizeGoals', () => {
       { species: 'Aron', priority: 'current' }, { species: 'Litwick', priority: 'future' }, { species: 'Heatmor', priority: '' },
     ], resolve);
     expect(issues).toEqual([]);
-    expect(rows.map((r) => r.priority)).toEqual(['hunting', 's', 'b']);
+    expect(rows.map((r) => r.priority)).toEqual(['s', 's', 'b']);
+  });
+
+  it('folds the old Hunting tier into S', () => {
+    const { rows, issues } = normalizeGoals([{ species: 'Aron', priority: 'hunting' }, { species: 'Litwick', priority: 'Hunting' }], resolve);
+    expect(issues).toEqual([]);
+    expect(rows.map((r) => r.priority)).toEqual(['s', 's']);
   });
 
   it('converts old P1–P3 and hunting goals', () => {
@@ -186,14 +192,14 @@ describe('normalizeGoals', () => {
     ], resolve);
     expect(issues).toEqual([]);
     expect(rows.map((r) => [r.species, r.priority])).toEqual([
-      ['Aron', 'hunting'], ['Litwick', 'hunting'], ['Heatmor', 'hunting'], ['Chandelure', 's'], ['Mr. Mime', 'b'],
+      ['Aron', 's'], ['Litwick', 's'], ['Heatmor', 's'], ['Chandelure', 's'], ['Mr. Mime', 'b'],
     ]);
     expect(rows.every((r) => !('status' in r))).toBe(true);
   });
 
   it('an old tracker.json with goal status still reads', () => {
     const raw = parseTracker('{"goals":[{"species":"Aron","priority":"P1","status":"hunting"}]}');
-    expect(normalizeGoals(raw.goals, resolve).rows[0]).toEqual({ species: 'Aron', priority: 'hunting', notes: '' });
+    expect(normalizeGoals(raw.goals, resolve).rows[0]).toEqual({ species: 'Aron', priority: 's', notes: '' });
   });
 });
 
