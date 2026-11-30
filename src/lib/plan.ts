@@ -2,13 +2,15 @@ import { hordeSpots, type Game } from './game';
 import { SEASONS, TIMES, type HordeRow, type Season, type Share } from './types';
 
 /**
- * The seasonal plan: for every open goal that can be found in a 5x horde, its best spot in each
- * season, and one spot per goal picked to hunt it.
+ * The seasonal plan and the "Hunt next" list.
  *
- * Picking favors hordes where more of the horde is your goals (two goals at 50/50 beat one goal
- * at 50% with filler), then higher tiers, then goals with 5x hordes in fewer seasons, then less
- * of the horde being species you've already caught (a duplicate shiny is a wasted one), then the
- * season with the fewest picks so far.
+ * Every 5x horde × season × time of day gets one score:
+ *   each goal's share × its tier weight (S 4, A 2, B 1), minus the share that isn't a goal at all
+ *   (filler or a species you already have), at the weight of a B goal.
+ * So two A goals at 50/50 (2) beat a solo B (1), a solo B beats a B at 50% with filler (0),
+ * and a goal at 20% with 80% filler scores below zero: not worth the time.
+ * When scores tie, the spot where one goal has the most of the horde wins (finishes a goal
+ * sooner), then a goal's best spot that leaves after this season, then fewer duplicates.
  *
  * `caught` holds the family ids of everything you've caught, kept or not: a sold shiny still
  * counts, since the goal is shinies you want, not Pokeyen.
@@ -35,19 +37,34 @@ export interface PlanCard {
   planned: boolean;
   /** Seasons this goal has any 5x horde. */
   seasons: Season[];
+  /** Seasons its best share happens in, and that share. */
+  peak: Season[];
+  best: number;
 }
 
 export type Plan = Record<Season, PlanCard[]>;
 
-const WEIGHT: Record<string, number> = { s: 4, a: 2, b: 1 };
+export const TIER_WEIGHT: Record<string, number> = { s: 4, a: 2, b: 1 };
+/** What each whole horde of filler or duplicates costs, in tier weight. */
+export const WASTE_WEIGHT = 1;
 const ORDER: Record<string, number> = { s: 0, a: 1, b: 2 };
 
 interface Target { name: string; id: number; priority: string; line: Set<number> }
-interface Slot { key: string; row: HordeRow; season: Season; time: number; comp: Share[]; shares: Map<string, number>; dupes: number }
+interface Slot {
+  key: string; row: HordeRow; season: Season; time: number; comp: Share[]; shares: Map<string, number>;
+  /** Share that's filler you already have. */
+  dupes: number;
+  /** Share that's any goal. */
+  goal: number;
+  /** Biggest single goal's share. */
+  top: number;
+  score: number;
+}
 
 const compKey = (comp: Share[]) => comp.map(([id, p]) => `${id}:${p}`).join(',');
+const round2 = (n: number) => Math.round(n * 100) / 100;
 
-export function buildPlan(game: Game, goals: PlanGoal[], caught: ReadonlySet<number> = new Set()): Plan {
+function prepare(game: Game, goals: PlanGoal[], caught: ReadonlySet<number>) {
   const targets: Target[] = [];
   for (const g of goals) {
     const sp = game.byName.get(g.species);
@@ -55,9 +72,11 @@ export function buildPlan(game: Game, goals: PlanGoal[], caught: ReadonlySet<num
     const line = new Set(game.family(sp.id).filter((f) => game.canBecome(f.id, sp.id)).map((f) => f.id));
     targets.push({ name: sp.name, id: sp.id, priority: g.priority, line });
   }
-
-  const lines = new Set(targets.flatMap((t) => [...t.line]));
-  const inLine = (id: number) => lines.has(id);
+  const byName = new Map(targets.map((t) => [t.name, t]));
+  // A species that leads to more than one goal (Ralts: Gardevoir or Gallade) is worth its best one.
+  const idWeight = new Map<number, number>();
+  for (const t of targets) for (const id of t.line) idWeight.set(id, Math.max(idWeight.get(id) ?? 0, TIER_WEIGHT[t.priority] ?? 1));
+  const inLine = (id: number) => idWeight.has(id);
   const isCaught = (id: number) => caught.has(game.byId.get(id)?.family ?? id);
 
   // Every 5x horde that holds at least one goal, once each, split into season × time slots.
@@ -76,13 +95,17 @@ export function buildPlan(game: Game, goals: PlanGoal[], caught: ReadonlySet<num
       row.split.forEach((comp, time) => {
         const shares = new Map<string, number>();
         for (const t of targets) {
-          const s = comp.reduce((sum, [id, p]) => sum + (t.line.has(id) ? p : 0), 0);
-          if (s > 0) shares.set(t.name, s);
+          const v = comp.reduce((sum, [id, p]) => sum + (t.line.has(id) ? p : 0), 0);
+          if (v > 0) shares.set(t.name, v);
         }
         if (!shares.size) return;
-        // Share of the horde that is neither a goal nor new to you.
-        const dupes = comp.reduce((sum, [id, p]) => sum + (!inLine(id) && isCaught(id) ? p : 0), 0);
-        slots.push({ key, row, season, time, comp, shares, dupes });
+        let gain = 0, goal = 0, dupes = 0;
+        for (const [id, p] of comp) {
+          const w = idWeight.get(id);
+          if (w) { gain += (p / 100) * w; goal += p; } else if (isCaught(id)) dupes += p;
+        }
+        const score = round2(gain - WASTE_WEIGHT * (100 - goal) / 100);
+        slots.push({ key, row, season, time, comp, shares, dupes, goal, top: Math.max(...shares.values()), score });
       });
     }
   }
@@ -90,16 +113,21 @@ export function buildPlan(game: Game, goals: PlanGoal[], caught: ReadonlySet<num
   const at = new Map(slots.map((s) => [`${s.key}|${s.season}|${s.time}`, s]));
   const slotAt = (key: string, season: Season, time: number) => at.get(`${key}|${season}|${time}`);
 
-  const best = new Map<string, number>();
-  const seasonsOf = new Map<string, Set<Season>>();
+  // Each goal's best share per season.
+  const bySeason = new Map<string, Record<Season, number>>();
   for (const s of slots) {
     for (const [n, v] of s.shares) {
-      best.set(n, Math.max(best.get(n) ?? 0, v));
-      if (!seasonsOf.has(n)) seasonsOf.set(n, new Set());
-      seasonsOf.get(n)!.add(s.season);
+      const r = bySeason.get(n) ?? { Spring: 0, Summer: 0, Autumn: 0, Winter: 0 };
+      r[s.season] = Math.max(r[s.season], v);
+      bySeason.set(n, r);
     }
   }
-  const byName = new Map(targets.map((t) => [t.name, t]));
+  const best = (n: string) => Math.max(...Object.values(bySeason.get(n)!));
+  const peakOf = (n: string) => SEASONS.filter((s) => bySeason.get(n)![s] === best(n));
+  const seasonsOf = (n: string) => SEASONS.filter((s) => bySeason.get(n)![s] > 0);
+  /** This is the goal's best share, and next season it's gone. */
+  const closing = (n: string, season: Season, v: number) => v === best(n) && bySeason.get(n)![nextSeason(season)] < v;
+
   const sameCache = new Map<Slot, string[]>();
   const sameComp = (s: Slot) => {
     let v = sameCache.get(s);
@@ -107,8 +135,16 @@ export function buildPlan(game: Game, goals: PlanGoal[], caught: ReadonlySet<num
     return v;
   };
 
+  return { targets, byName, inLine, isCaught, slots, slotAt, bySeason, best, peakOf, seasonsOf, closing, sameComp };
+}
+
+const nextSeason = (s: Season) => SEASONS[(SEASONS.indexOf(s) + 1) % SEASONS.length];
+
+export function buildPlan(game: Game, goals: PlanGoal[], caught: ReadonlySet<number> = new Set()): Plan {
+  const { targets, byName, inLine, isCaught, slots, slotAt, bySeason, best, peakOf, seasonsOf, sameComp } = prepare(game, goals, caught);
+
   // Greedy picks until every goal with a 5x horde has a spot.
-  const open = new Set([...best.keys()]);
+  const open = new Set([...bySeason.keys()]);
   const picked = new Map<string, { slot: Slot }>();
   const load: Record<Season, number> = { Spring: 0, Summer: 0, Autumn: 0, Winter: 0 };
   while (open.size) {
@@ -117,12 +153,12 @@ export function buildPlan(game: Game, goals: PlanGoal[], caught: ReadonlySet<num
       const mine = [...slot.shares].filter(([n]) => open.has(n));
       if (!mine.length) continue;
       const e = mine.reduce((sum, [, v]) => sum + v, 0);
-      const cover = mine.filter(([n, v]) => v >= 0.75 * best.get(n)! || (v >= 40 && e >= 90)).map(([n]) => n);
+      const cover = mine.filter(([n, v]) => v >= 0.75 * best(n) || (v >= 40 && e >= 90)).map(([n]) => n);
       if (!cover.length) continue;
       const rank = [
-        -e,
-        -cover.reduce((sum, n) => sum + (WEIGHT[byName.get(n)!.priority] ?? 1), 0),
-        Math.min(...cover.map((n) => seasonsOf.get(n)!.size)),
+        -slot.score,
+        -slot.top,
+        Math.min(...cover.map((n) => seasonsOf(n).length)),
         slot.dupes,
         load[slot.season],
         -sameComp(slot).length,
@@ -144,7 +180,7 @@ export function buildPlan(game: Game, goals: PlanGoal[], caught: ReadonlySet<num
       name: t.name, id: t.id, priority: t.priority, share: slot.shares.get(t.name)!, row: slot.row, times,
       via: [...via], partners: sortByTier([...slot.shares.keys()].filter((n) => n !== t.name), byName),
       others: others.sort((a, b) => b.share - a.share), planned,
-      seasons: SEASONS.filter((s) => seasonsOf.get(t.name)!.has(s)),
+      seasons: seasonsOf(t.name), peak: peakOf(t.name), best: best(t.name),
     };
   };
 
@@ -154,13 +190,13 @@ export function buildPlan(game: Game, goals: PlanGoal[], caught: ReadonlySet<num
     for (const t of targets) {
       const pick = picked.get(t.name);
       if (pick && pick.slot.season === season) { cards.push(card(t, pick.slot, sameComp(pick.slot), true)); continue; }
-      // Best spot this season: biggest share, then more goals in it, then fewer duplicates, then more of the day.
+      // Best spot this season: biggest share, then the better horde overall, then fewer duplicates, then more of the day.
       let top: { slot: Slot; times: string[]; rank: number[] } | null = null;
       for (const slot of slots) {
         if (slot.season !== season || !slot.shares.has(t.name)) continue;
         const v = slot.shares.get(t.name)!;
         const times = TIMES.filter((_, i) => slotAt(slot.key, season, i)?.shares.get(t.name) === v);
-        const rank = [-v, -slot.shares.size, slot.dupes, -times.length];
+        const rank = [-v, -slot.score, slot.dupes, -times.length];
         if (!top || less(rank, top.rank) || (equal(rank, top.rank) && tieKey(slot) < tieKey(top.slot))) top = { slot, times, rank };
       }
       if (top) {
@@ -175,12 +211,96 @@ export function buildPlan(game: Game, goals: PlanGoal[], caught: ReadonlySet<num
   return plan;
 }
 
+export interface HuntGoal {
+  name: string; id: number; priority: string; share: number;
+  /** Earlier stages you meet there. */
+  via: string[];
+  /** Seasons its best share happens in, and that share. */
+  peak: Season[]; best: number;
+  /** This is its best spot and that spot is gone next season. */
+  closing: boolean;
+}
+
+export interface HuntPick {
+  row: HordeRow;
+  season: Season;
+  times: string[];
+  score: number;
+  goals: HuntGoal[];
+  /** The rest of the horde. `caught` = a duplicate. */
+  others: { name: string; share: number; caught: boolean }[];
+  /** Other places with the exact same horde. */
+  alsoAt: { area: string; region: string; type: string }[];
+  /** The lead goal has a better-scoring spot in another season than anywhere this season. */
+  betterIn: { season: Season; score: number } | null;
+}
+
+/** The best 5x hordes to hunt in one season, best first. Only spots worth the time (score above 0). */
+export function huntList(game: Game, goals: PlanGoal[], caught: ReadonlySet<number>, season: Season, limit = 8): HuntPick[] {
+  const ctx = prepare(game, goals, caught);
+  const { byName, inLine, isCaught, slots, peakOf, best, closing, sameComp } = ctx;
+
+
+  // Each goal's best score in each season, for "better in another season".
+  const bestScore = new Map<string, Record<Season, number>>();
+  for (const sl of slots) for (const n of sl.shares.keys()) {
+    const r = bestScore.get(n) ?? { Spring: -Infinity, Summer: -Infinity, Autumn: -Infinity, Winter: -Infinity };
+    r[sl.season] = Math.max(r[sl.season], sl.score);
+    bestScore.set(n, r);
+  }
+
+  const cands: { slot: Slot; times: string[]; closing: number }[] = [];
+  for (const slot of slots) {
+    if (slot.season !== season || slot.score <= 0) continue;
+    const c = [...slot.shares].filter(([n, v]) => closing(n, season, v)).length;
+    cands.push({ slot, times: sameComp(slot), closing: c });
+  }
+  const rank = (x: (typeof cands)[number]) => [-x.slot.score, -x.slot.top, -x.closing, x.slot.dupes, -x.times.length];
+  cands.sort((a, b) => cmp(rank(a), rank(b)) || tieKey(a.slot).localeCompare(tieKey(b.slot)));
+
+  // One entry per place (its best time of day), and places with the same mix of goals and
+  // filler collapse into one entry.
+  const picks: HuntPick[] = [];
+  const usedPlace = new Set<string>();
+  const byMix = new Map<string, HuntPick>();
+  for (const { slot, times } of cands) {
+    const place = `${slot.row.region}|${slot.row.area}|${slot.row.type}`;
+    if (usedPlace.has(place)) continue;
+    usedPlace.add(place);
+    const others: HuntPick['others'] = [];
+    for (const [id, p] of slot.comp) if (!inLine(id)) others.push({ name: game.name(id), share: p, caught: isCaught(id) });
+    others.sort((a, b) => b.share - a.share || a.name.localeCompare(b.name));
+    const mix = [...slot.shares].sort().map(([n, v]) => `${n}:${v}`).join(',') + '|' + others.map((o) => `${o.name}:${o.share}`).join(',');
+    const same = byMix.get(mix);
+    if (same) { same.alsoAt.push({ area: slot.row.area, region: slot.row.region, type: slot.row.type }); continue; }
+    if (picks.length >= limit) continue;
+    const goalsHere: HuntGoal[] = [];
+    for (const n of sortByTier([...slot.shares.keys()], byName)) {
+      const t = byName.get(n)!;
+      const via = new Set<string>();
+      for (const [id] of slot.comp) if (t.line.has(id) && id !== t.id) via.add(game.name(id));
+      const v = slot.shares.get(n)!;
+      goalsHere.push({ name: n, id: t.id, priority: t.priority, share: v, via: [...via], peak: peakOf(n), best: best(n), closing: closing(n, season, v) });
+    }
+    // Is the lead goal (highest tier, then share) hunted better in another season than in any spot this one?
+    const lead = [...goalsHere].sort((a, b) => (TIER_WEIGHT[b.priority] ?? 1) - (TIER_WEIGHT[a.priority] ?? 1) || b.share - a.share)[0];
+    const sc = bestScore.get(lead.name)!;
+    let betterIn: HuntPick['betterIn'] = null;
+    for (const s of SEASONS) if (s !== season && sc[s] > sc[season] && (!betterIn || sc[s] > betterIn.score)) betterIn = { season: s, score: sc[s] };
+    const pick: HuntPick = { row: slot.row, season, times, score: slot.score, goals: goalsHere, others, alsoAt: [], betterIn };
+    picks.push(pick);
+    byMix.set(mix, pick);
+  }
+  return picks;
+}
+
 const tieKey = (s: Slot) => `${s.row.area}|${s.row.region}|${s.row.type}|${s.season}|${s.time}`;
 function less(a: number[], b: number[]) {
   for (let i = 0; i < a.length; i++) if (a[i] !== b[i]) return a[i] < b[i];
   return false;
 }
 const equal = (a: number[], b: number[]) => a.every((v, i) => v === b[i]);
+const cmp = (a: number[], b: number[]) => (less(a, b) ? -1 : less(b, a) ? 1 : 0);
 const sortByTier = (names: string[], byName: Map<string, Target>) =>
   names.sort((a, b) => (ORDER[byName.get(a)!.priority] ?? 2) - (ORDER[byName.get(b)!.priority] ?? 2) || a.localeCompare(b));
 
@@ -198,7 +318,9 @@ export function caughtFamilies(game: Game, catches: { species: string; status: s
 export const timesLabel = (times: string[]) => (times.length === 3 ? 'Any time' : times.join('/'));
 const PLACE_TYPE: Record<string, string> = { Water: 'Surf', 'Dark Grass': 'Dark grass', 'Sweet Scent': 'Sweet Scent' };
 export const placeType = (type: string) => PLACE_TYPE[type] ?? '';
-export const onlyLabel = (seasons: Season[]) => (seasons.length <= 2 ? `${seasons.join(' + ')} only` : '');
+const SHORT: Record<Season, string> = { Spring: 'Sp', Summer: 'Su', Autumn: 'Au', Winter: 'Wi' };
+/** "100% only Au/Wi" when a goal's best share isn't there all year, else ''. */
+export const peakLabel = (peak: Season[], best: number) => (peak.length < 4 ? `${best}% only ${peak.map((s) => SHORT[s]).join('/')}` : '');
 
 
 export interface HuntSpot {
