@@ -2,7 +2,7 @@ import { readFileSync } from 'node:fs';
 import { resolve as resolvePath } from 'node:path';
 import { describe, expect, it } from 'vitest';
 import { Game } from './game';
-import { bestSpot, buildPlan } from './plan';
+import { bestSpot, buildPlan, huntList } from './plan';
 import { SEASONS, type GameData } from './types';
 
 const game = new Game(JSON.parse(readFileSync(resolvePath(__dirname, '../../public/data/pokemon.json'), 'utf8')) as GameData);
@@ -79,5 +79,43 @@ describe('duplicates in the plan', () => {
   it('never trades goal share for fewer duplicates', () => {
     const plan = buildPlan(game, [{ species: 'Haxorus', priority: 's' }], caught('Woobat', 'Mienfoo', 'Vullaby', 'Boldore', 'Aron', 'Heatmor'));
     for (const s of ['Spring', 'Summer', 'Autumn'] as const) expect(plan[s].find((c) => c.name === 'Haxorus')!.share).toBe(40);
+  });
+});
+
+describe('hunt next', () => {
+  const g = (species: string, priority: string) => ({ species, priority });
+  it('ranks a 50/50 of two A goals above a solo B', () => {
+    // Seafoam Islands (1F) in summer is Zubat/Golbat 50 / Psyduck/Golduck 50; Flaaffy is 100% on Route 43 in winter.
+    const split = huntList(game, [g('Crobat', 'a'), g('Psyduck', 'a')], new Set(), 'Summer', 500).find((p) => p.row.area === 'Seafoam Islands (1F)')!;
+    expect(split.goals.map((x) => x.share)).toEqual([50, 50]);
+    const [solo] = huntList(game, [g('Ampharos', 'b')], new Set(), 'Winter');
+    expect(solo.goals[0].share).toBe(100);
+    expect(split.score).toBeGreaterThan(solo.score);
+  });
+  it('drops a B at 50% with filler (not worth the time) and keeps it solo', () => {
+    expect(huntList(game, [g('Ampharos', 'b')], new Set(), 'Spring').length).toBe(0);
+    const autumn = huntList(game, [g('Ampharos', 'b')], new Set(), 'Autumn');
+    expect(autumn[0].score).toBe(1);
+    expect(autumn[0].goals[0].via).toEqual(['Flaaffy']);
+  });
+  it('knows where a goal is at its best: Ampharos is 100% only in autumn and winter', () => {
+    const [a] = huntList(game, [g('Ampharos', 'b')], new Set(), 'Autumn');
+    expect(a.goals[0].peak).toEqual(['Autumn', 'Winter']);
+    const plan = buildPlan(game, [g('Ampharos', 'b')]);
+    expect(plan.Spring.find((c) => c.name === 'Ampharos')!.peak).toEqual(['Autumn', 'Winter']);
+  });
+  it('never suggests a goal that is a small slice of a filler horde (Dragonite)', () => {
+    for (const s of SEASONS) expect(huntList(game, [g('Dragonite', 's')], new Set(), s)).toEqual([]);
+  });
+  it('flags a best spot that is gone next season', () => {
+    const [r] = huntList(game, [g('Rapidash', 's')], new Set(), 'Autumn');
+    expect(r.score).toBe(4);
+    expect(r.goals[0].closing).toBe(true);
+    expect(huntList(game, [g('Rapidash', 's')], new Set(), 'Summer')[0].goals[0].closing).toBe(false);
+  });
+  it('lists each place once', () => {
+    const list = huntList(game, [g('Rapidash', 's'), g('Psyduck', 'a'), g('Arbok', 'b')], new Set(), 'Autumn', 200);
+    const places = list.flatMap((p) => [p.row, ...p.alsoAt].map((r) => `${r.region}|${r.area}|${r.type}`));
+    expect(new Set(places).size).toBe(places.length);
   });
 });
