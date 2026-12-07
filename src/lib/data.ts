@@ -385,7 +385,7 @@ export function normalizeGoals(input: Record<string, unknown>[], resolve: Resolv
     if (seen.has(sp)) { issues.push(`Entry ${i + 1}: ${sp} is listed twice; kept the first.`); return; }
     seen.add(sp);
     row.species = sp;
-    // Tiers: s, a, b. Older files: the old Hunting tier, a hunting status, P1, P2, "current" or
+    // Tiers: s, a, b, c. Older files: the old Hunting tier, a hunting status, P1, P2, "current" or
     // "future" -> s; P3 -> a; blank or "unplanned" -> b.
     const p = row.priority.toLowerCase().replace(/\s*tier$/, '');
     const legacyStatus = Object.prototype.hasOwnProperty.call(raw, 'status') ? String(raw.status).toLowerCase() : '';
@@ -394,7 +394,7 @@ export function normalizeGoals(input: Record<string, unknown>[], resolve: Resolv
     else if ((PRIORITIES as readonly string[]).includes(p)) row.priority = p;
     else if (p in LEGACY) row.priority = LEGACY[p];
     else {
-      issues.push(`Entry ${i + 1}: tier "${row.priority}" should be s, a or b. Put it in B tier.`);
+      issues.push(`Entry ${i + 1}: tier "${row.priority}" should be s, a, b or c. Put it in B tier.`);
       row.priority = DEFAULT_PRIORITY;
     }
     rows.push(row);

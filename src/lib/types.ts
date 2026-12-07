@@ -123,9 +123,9 @@ export type GoalRow = Record<(typeof GOAL_COLUMNS)[number], string>;
  * Goal tiers, top to bottom. Older files are converted on read: hunting, current, P1, P2 or
  * future -> s, P3 -> a, unplanned/blank -> b.
  */
-export const PRIORITIES = ['s', 'a', 'b'] as const;
-export const PRIORITY_LABEL: Record<string, string> = { s: 'S tier', a: 'A tier', b: 'B tier' };
-export const PRIORITY_SHORT: Record<string, string> = { s: 'S', a: 'A', b: 'B' };
+export const PRIORITIES = ['s', 'a', 'b', 'c'] as const;
+export const PRIORITY_LABEL: Record<string, string> = { s: 'S tier', a: 'A tier', b: 'B tier', c: 'C tier' };
+export const PRIORITY_SHORT: Record<string, string> = { s: 'S', a: 'A', b: 'B', c: 'C' };
 export const DEFAULT_PRIORITY = 'b';
 
 export const NOTE_COLUMNS = ['species', 'notes'] as const;

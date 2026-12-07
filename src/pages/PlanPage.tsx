@@ -113,7 +113,7 @@ function HuntNext({ open, caught, order, now }: { open: { species: string; prior
       <div className="row row--between" style={{ alignItems: 'flex-start' }}>
         <div className="stack" style={{ gap: 2 }}>
           <h1 id="hunt-h" className="h2">Hunt next</h1>
-          <span className="small muted">Score = each goal's share × tier (S 4 · A 2 · B 1), minus filler and dupes. Only spots worth the time.</span>
+          <span className="small muted">Score = each goal's share × tier (S 8 · A 5 · B 2 · C 1), minus filler and dupes. Only spots worth the time.</span>
         </div>
         <div className="segmented segmented--small" role="group" aria-label="Season">
           {order.map((s) => (
@@ -154,7 +154,7 @@ function HuntRow({ p, n }: { p: HuntPick; n: number }) {
             );
           })}
         </div>
-        {(p.others.length > 0 || p.goals.some((g) => g.closing) || p.betterIn) && (
+        {(p.others.length > 0 || p.goals.some((g) => g.closing || g.shadow) || p.betterIn) && (
           <div className="plan-meta">
             {p.others.length > 0 && (
               <span className="plan-horde mono">filler {p.others.map((o, i) => (
@@ -162,6 +162,11 @@ function HuntRow({ p, n }: { p: HuntPick; n: number }) {
               ))}</span>
             )}
             {p.goals.filter((g) => g.closing).map((g) => <Pill key={g.name} tone="ember">{g.name}'s best spot ends after {p.season}</Pill>)}
+            {p.goals.filter((g) => g.shadow).map((g) => (
+              <Pill key={`sh-${g.name}`} tone="ghost" title={`${g.name} loses ${g.shadow!.cost} here: hunt that split to get both`}>
+                −{g.shadow!.cost} · {g.name} also with {g.shadow!.partner} ({g.shadow!.partnerTier.toUpperCase()}) at {g.shadow!.area}, {g.shadow!.season}
+              </Pill>
+            ))}
             {p.betterIn && <Pill tone="ghost">Better in {p.betterIn.season} ({p.betterIn.score.toFixed(1)})</Pill>}
           </div>
         )}

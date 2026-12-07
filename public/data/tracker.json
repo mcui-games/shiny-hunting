@@ -134,7 +134,9 @@
     {"species":"Shuckle","priority":"b"},
     {"species":"Venusaur","priority":"s"},
     {"species":"Raichu","priority":"b"},
-    {"species":"Spiritomb","priority":"b"}
+    {"species":"Spiritomb","priority":"b"},
+    {"species":"Beedrill","priority":"c"},
+    {"species":"Escavalier","priority":"c"}
   ],
   "notes": [],
   "worth": {"cosmetics":13000000, "pokeyen":1000000}
