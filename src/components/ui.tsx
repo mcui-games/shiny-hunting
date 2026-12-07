@@ -21,8 +21,8 @@ export function BackLink({ href, children }: { href: string; children: ReactNode
 
 export const dexNo = (id: number) => `#${String(id).padStart(3, '0')}`;
 
-export function Pill({ tone, children }: { tone: 'gold' | 'ember' | 'teal' | 'solid' | 'neutral' | 'ghost'; children: ReactNode }) {
-  return <span className={`pill pill--${tone}`}>{children}</span>;
+export function Pill({ tone, title, children }: { tone: 'gold' | 'ember' | 'teal' | 'solid' | 'neutral' | 'ghost'; title?: string; children: ReactNode }) {
+  return <span className={`pill pill--${tone}`} title={title}>{children}</span>;
 }
 
 export const STATUS_LABEL: Record<string, string> = { kept: 'Kept', sold: 'Sold', traded: 'Traded', fled: 'Fled' };

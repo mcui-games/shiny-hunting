@@ -375,12 +375,14 @@ input:-webkit-autofill, input:-webkit-autofill:hover, input:-webkit-autofill:foc
 .tier--s .tier-label { background: #FADCD3; color: #8F2D17; }
 .tier--a .tier-label { background: #FCE8CC; color: #7F4A06; }
 .tier--b .tier-label { background: #E7F0DC; color: #3D5A1E; }
+.tier--c .tier-label { background: #E3EBF3; color: #2E4A66; }
 .tier--egg .tier-label, .tier--fishing .tier-label, .tier--three .tier-label { background: #EEF1EF; color: var(--neutral-ink); }
 .tier--egg .tier-name, .tier--fishing .tier-name, .tier--three .tier-name { font-size: 17px; }
 .tier-mark { font: 800 10.5px/1 var(--display); padding: 3px 6px; border-radius: 999px; }
 .tier-mark--s { background: #FADCD3; color: #8F2D17; }
 .tier-mark--a { background: #FCE8CC; color: #7F4A06; }
 .tier-mark--b { background: #E7F0DC; color: #3D5A1E; }
+.tier-mark--c { background: #E3EBF3; color: #2E4A66; }
 .tier-name { font-size: 28px; }
 .tier-items { align-content: start; }
 .tier-empty { grid-column: 1 / -1; align-self: center; color: var(--moss); font-size: 14px; padding: 12px 4px; }
@@ -503,6 +505,7 @@ input:-webkit-autofill, input:-webkit-autofill:hover, input:-webkit-autofill:foc
 .plan-tier--s { background: #FADCD3; color: #8F2D17; }
 .plan-tier--a { background: #FCE8CC; color: #7F4A06; }
 .plan-tier--b { background: #E7F0DC; color: #3D5A1E; }
+.plan-tier--c { background: #E3EBF3; color: #2E4A66; }
 .plan-row { display: grid; grid-template-columns: 44px minmax(0, 1fr); gap: 8px; align-items: start; padding: 7px 8px 7px 6px; border: 1px solid var(--line); border-radius: 12px; color: var(--ink); text-decoration: none; }
 .plan-row:hover { color: var(--ink); border-color: var(--line-strong); background: #FAFBF9; }
 .plan-row--planned { background: var(--gilt); border-color: var(--gilt-line); }

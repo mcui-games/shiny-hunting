@@ -27,7 +27,7 @@ export function goalProgress(goal: GoalRow, catches: CatchRow[], game: Game): Go
   return { kind: 'open' };
 }
 
-const PRIORITY_ORDER: Record<string, number> = { s: 0, a: 1, b: 2 };
+const PRIORITY_ORDER: Record<string, number> = { s: 0, a: 1, b: 2, c: 3 };
 
 export function sortGoals(goals: GoalRow[]): GoalRow[] {
   return [...goals].sort((a, b) =>

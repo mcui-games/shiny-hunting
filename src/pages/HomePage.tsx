@@ -10,7 +10,7 @@ import type { HuntKind } from '../lib/game';
 import { PRIORITIES, PRIORITY_LABEL, PRIORITY_SHORT, type CatchStatus, type GoalRow } from '../lib/types';
 
 const byName = <T extends { name: string }>(a: T, b: T) => a.name.localeCompare(b.name);
-const TIER_ORDER: Record<string, number> = { s: 0, a: 1, b: 2 };
+const TIER_ORDER: Record<string, number> = { s: 0, a: 1, b: 2, c: 3 };
 const byTier = (a: GoalRow, b: GoalRow) => (TIER_ORDER[a.priority] ?? 2) - (TIER_ORDER[b.priority] ?? 2) || a.species.localeCompare(b.species);
 
 /** Goals you can't hunt in a 5x horde get their own rows under the tiers, ordered by tier. */

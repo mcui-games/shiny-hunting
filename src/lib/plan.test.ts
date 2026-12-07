@@ -95,7 +95,7 @@ describe('hunt next', () => {
   it('drops a B at 50% with filler (not worth the time) and keeps it solo', () => {
     expect(huntList(game, [g('Ampharos', 'b')], new Set(), 'Spring').length).toBe(0);
     const autumn = huntList(game, [g('Ampharos', 'b')], new Set(), 'Autumn');
-    expect(autumn[0].score).toBe(1);
+    expect(autumn[0].score).toBe(2);
     expect(autumn[0].goals[0].via).toEqual(['Flaaffy']);
   });
   it('knows where a goal is at its best: Ampharos is 100% only in autumn and winter', () => {
@@ -109,7 +109,7 @@ describe('hunt next', () => {
   });
   it('flags a best spot that is gone next season', () => {
     const [r] = huntList(game, [g('Rapidash', 's')], new Set(), 'Autumn');
-    expect(r.score).toBe(4);
+    expect(r.score).toBe(8);
     expect(r.goals[0].closing).toBe(true);
     expect(huntList(game, [g('Rapidash', 's')], new Set(), 'Summer')[0].goals[0].closing).toBe(false);
   });
@@ -117,5 +117,36 @@ describe('hunt next', () => {
     const list = huntList(game, [g('Rapidash', 's'), g('Psyduck', 'a'), g('Arbok', 'b')], new Set(), 'Autumn', 200);
     const places = list.flatMap((p) => [p.row, ...p.alsoAt].map((r) => `${r.region}|${r.area}|${r.type}`));
     expect(new Set(places).size).toBe(places.length);
+  });
+});
+
+describe('hunt next scoring (S 8 · A 5 · B 2 · C 1)', () => {
+  const g = (species: string, priority: string) => ({ species, priority });
+  it('scores a solo C at 1 and never lists a C at 50% with filler', () => {
+    const [a] = huntList(game, [g('Ampharos', 'c')], new Set(), 'Autumn');
+    expect(a.score).toBe(1);
+    expect(huntList(game, [g('Ampharos', 'c')], new Set(), 'Spring')).toEqual([]);
+  });
+  it('an S at 50% with filler beats a solo B', () => {
+    // Jagged Pass in autumn: Numel 50% + filler; Flaaffy is 100% on Route 43.
+    const list = huntList(game, [g('Camerupt', 's'), g('Ampharos', 'b')], new Set(), 'Autumn', 200);
+    const half = list.find((p) => p.goals[0].name === 'Camerupt' && p.goals[0].share === 50)!;
+    const solo = list.find((p) => p.goals[0].name === 'Ampharos' && p.goals[0].share === 100)!;
+    expect(half.score).toBe(3);
+    expect(list.indexOf(half)).toBeLessThan(list.indexOf(solo));
+  });
+  it('a goal that comes in a split with a higher tier loses a quarter of its weight elsewhere', () => {
+    // Route 26 has Ponyta 50 / Ekans 50, so a solo Arbok spot costs 0.5 and says where the split is.
+    const goals = [g('Rapidash', 's'), g('Arbok', 'b')];
+    const list = huntList(game, goals, new Set(), 'Autumn', 200);
+    const split = list.find((p) => p.goals.length === 2)!;
+    expect(split.goals.every((x) => x.shadow === null)).toBe(true);
+    const solo = list.find((p) => p.goals.length === 1 && p.goals[0].name === 'Arbok' && p.goals[0].share === 100);
+    if (solo) {
+      expect(solo.score).toBe(1.5);
+      expect(solo.goals[0].shadow).toMatchObject({ partner: 'Rapidash', partnerTier: 's', cost: 0.5 });
+    }
+    // Alone, the same solo Arbok spot keeps its full 2.
+    expect(huntList(game, [g('Arbok', 'b')], new Set(), 'Autumn')[0].score).toBe(2);
   });
 });

@@ -5,10 +5,13 @@ import { SEASONS, TIMES, type HordeRow, type Season, type Share } from './types'
  * The seasonal plan and the "Hunt next" list.
  *
  * Every 5x horde × season × time of day gets one score:
- *   each goal's share × its tier weight (S 4, A 2, B 1), minus the share that isn't a goal at all
- *   (filler or a species you already have), at the weight of a B goal.
- * So two A goals at 50/50 (2) beat a solo B (1), a solo B beats a B at 50% with filler (0),
- * and a goal at 20% with 80% filler scores below zero: not worth the time.
+ *   each goal's share × its tier weight (S 8, A 5, B 2, C 1), minus the share that isn't a goal
+ *   at all (filler or a species you already have), at the weight of a B goal.
+ * So two A goals at 50/50 (5) beat a solo B (2), an S at 50% with filler (3) beats a solo B too,
+ * a B at 50% with filler scores 0 and a goal at 20% with 80% filler scores 0 or less: not worth
+ * the time, never listed.
+ * A goal that also comes in a split with a higher-tier goal somewhere (both at 40%+, any season)
+ * costs a quarter of its weight in every other spot: hunt the split instead and get both.
  * When scores tie, the spot where one goal has the most of the horde wins (finishes a goal
  * sooner), then a goal's best spot that leaves after this season, then fewer duplicates.
  *
@@ -44,10 +47,17 @@ export interface PlanCard {
 
 export type Plan = Record<Season, PlanCard[]>;
 
-export const TIER_WEIGHT: Record<string, number> = { s: 4, a: 2, b: 1 };
-/** What each whole horde of filler or duplicates costs, in tier weight. */
-export const WASTE_WEIGHT = 1;
-const ORDER: Record<string, number> = { s: 0, a: 1, b: 2 };
+export const TIER_WEIGHT: Record<string, number> = { s: 8, a: 5, b: 2, c: 1 };
+/** What each whole horde of filler or duplicates costs, in tier weight (same as a B). */
+export const WASTE_WEIGHT = 2;
+/** Share both goals need for a spot to count as a split. */
+export const SPLIT_MIN = 40;
+/** Part of a goal's weight it loses in a spot when a split with a higher tier exists elsewhere. */
+export const SHADOW_COST = 0.25;
+const ORDER: Record<string, number> = { s: 0, a: 1, b: 2, c: 3 };
+
+/** A split elsewhere that pairs this goal with a higher-tier goal. */
+export interface Shadow { partner: string; partnerTier: string; season: Season; area: string; region: string; cost: number }
 
 interface Target { name: string; id: number; priority: string; line: Set<number> }
 interface Slot {
@@ -58,6 +68,8 @@ interface Slot {
   goal: number;
   /** Biggest single goal's share. */
   top: number;
+  /** Goals here that lose points because a better split for them exists elsewhere. */
+  shadows: Map<string, Shadow>;
   score: number;
 }
 
@@ -105,9 +117,42 @@ function prepare(game: Game, goals: PlanGoal[], caught: ReadonlySet<number>) {
           if (w) { gain += (p / 100) * w; goal += p; } else if (isCaught(id)) dupes += p;
         }
         const score = round2(gain - WASTE_WEIGHT * (100 - goal) / 100);
-        slots.push({ key, row, season, time, comp, shares, dupes, goal, top: Math.max(...shares.values()), score });
+        slots.push({ key, row, season, time, comp, shares, dupes, goal, top: Math.max(...shares.values()), score, shadows: new Map() });
       });
     }
+  }
+
+  // Splits: a goal at SPLIT_MIN%+ next to a higher-tier goal at SPLIT_MIN%+. Keep the best-scoring one per goal.
+  const weightOf = (n: string) => TIER_WEIGHT[byName.get(n)!.priority] ?? 1;
+  const higherPartner = (slot: Slot, n: string) => {
+    if ((slot.shares.get(n) ?? 0) < SPLIT_MIN) return null;
+    let top: string | null = null;
+    for (const [m, v] of slot.shares) {
+      if (m === n || v < SPLIT_MIN || weightOf(m) <= weightOf(n)) continue;
+      if (!top || weightOf(m) > weightOf(top)) top = m;
+    }
+    return top;
+  };
+  const bestSplit = new Map<string, { slot: Slot; partner: string }>();
+  for (const slot of slots) {
+    for (const n of slot.shares.keys()) {
+      const partner = higherPartner(slot, n);
+      if (!partner) continue;
+      const cur = bestSplit.get(n);
+      if (!cur || slot.score > cur.slot.score) bestSplit.set(n, { slot, partner });
+    }
+  }
+  // Every other spot with that goal pays for it.
+  for (const slot of slots) {
+    let cost = 0;
+    for (const n of slot.shares.keys()) {
+      const split = bestSplit.get(n);
+      if (!split || higherPartner(slot, n)) continue;
+      const c = round2(SHADOW_COST * weightOf(n));
+      cost += c;
+      slot.shadows.set(n, { partner: split.partner, partnerTier: byName.get(split.partner)!.priority, season: split.slot.season, area: split.slot.row.area, region: split.slot.row.region, cost: c });
+    }
+    if (cost) slot.score = round2(slot.score - cost);
   }
 
   const at = new Map(slots.map((s) => [`${s.key}|${s.season}|${s.time}`, s]));
@@ -219,6 +264,8 @@ export interface HuntGoal {
   peak: Season[]; best: number;
   /** This is its best spot and that spot is gone next season. */
   closing: boolean;
+  /** Lost points here because a split with a higher tier exists elsewhere. */
+  shadow: Shadow | null;
 }
 
 export interface HuntPick {
@@ -280,7 +327,7 @@ export function huntList(game: Game, goals: PlanGoal[], caught: ReadonlySet<numb
       const via = new Set<string>();
       for (const [id] of slot.comp) if (t.line.has(id) && id !== t.id) via.add(game.name(id));
       const v = slot.shares.get(n)!;
-      goalsHere.push({ name: n, id: t.id, priority: t.priority, share: v, via: [...via], peak: peakOf(n), best: best(n), closing: closing(n, season, v) });
+      goalsHere.push({ name: n, id: t.id, priority: t.priority, share: v, via: [...via], peak: peakOf(n), best: best(n), closing: closing(n, season, v), shadow: slot.shadows.get(n) ?? null });
     }
     // Is the lead goal (highest tier, then share) hunted better in another season than in any spot this one?
     const lead = [...goalsHere].sort((a, b) => (TIER_WEIGHT[b.priority] ?? 1) - (TIER_WEIGHT[a.priority] ?? 1) || b.share - a.share)[0];
