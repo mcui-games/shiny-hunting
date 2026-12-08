@@ -95,7 +95,7 @@ describe('hunt next', () => {
   it('drops a B at 50% with filler (not worth the time) and keeps it solo', () => {
     expect(huntList(game, [g('Ampharos', 'b')], new Set(), 'Spring').length).toBe(0);
     const autumn = huntList(game, [g('Ampharos', 'b')], new Set(), 'Autumn');
-    expect(autumn[0].score).toBe(2);
+    expect(autumn[0].score).toBe(2.2); // 2 × 1.10: 100% only in autumn and winter
     expect(autumn[0].goals[0].via).toEqual(['Flaaffy']);
   });
   it('knows where a goal is at its best: Ampharos is 100% only in autumn and winter', () => {
@@ -109,7 +109,7 @@ describe('hunt next', () => {
   });
   it('flags a best spot that is gone next season', () => {
     const [r] = huntList(game, [g('Rapidash', 's')], new Set(), 'Autumn');
-    expect(r.score).toBe(8);
+    expect(r.score).toBe(8.4); // 8 × 1.05: 100% in three seasons
     expect(r.goals[0].closing).toBe(true);
     expect(huntList(game, [g('Rapidash', 's')], new Set(), 'Summer')[0].goals[0].closing).toBe(false);
   });
@@ -124,7 +124,7 @@ describe('hunt next scoring (S 8 · A 5 · B 2 · C 1)', () => {
   const g = (species: string, priority: string) => ({ species, priority });
   it('scores a solo C at 1 and never lists a C at 50% with filler', () => {
     const [a] = huntList(game, [g('Ampharos', 'c')], new Set(), 'Autumn');
-    expect(a.score).toBe(1);
+    expect(a.score).toBe(1.1);
     expect(huntList(game, [g('Ampharos', 'c')], new Set(), 'Spring')).toEqual([]);
   });
   it('an S at 50% with filler beats a solo B', () => {
@@ -132,7 +132,7 @@ describe('hunt next scoring (S 8 · A 5 · B 2 · C 1)', () => {
     const list = huntList(game, [g('Camerupt', 's'), g('Ampharos', 'b')], new Set(), 'Autumn', 200);
     const half = list.find((p) => p.goals[0].name === 'Camerupt' && p.goals[0].share === 50)!;
     const solo = list.find((p) => p.goals[0].name === 'Ampharos' && p.goals[0].share === 100)!;
-    expect(half.score).toBe(3);
+    expect(half.score).toBe(3.4); // 4 − 1 filler + 10%: 50% only in summer and autumn
     expect(list.indexOf(half)).toBeLessThan(list.indexOf(solo));
   });
   it('a goal that comes in a split with a higher tier loses a quarter of its weight elsewhere', () => {
@@ -143,10 +143,22 @@ describe('hunt next scoring (S 8 · A 5 · B 2 · C 1)', () => {
     expect(split.goals.every((x) => x.shadow === null)).toBe(true);
     const solo = list.find((p) => p.goals.length === 1 && p.goals[0].name === 'Arbok' && p.goals[0].share === 100);
     if (solo) {
-      expect(solo.score).toBe(1.5);
+      expect(solo.score).toBe(1.6); // 2 + 5% − 0.5
       expect(solo.goals[0].shadow).toMatchObject({ partner: 'Rapidash', partnerTier: 's', cost: 0.5 });
     }
     // Alone, the same solo Arbok spot keeps its full 2.
-    expect(huntList(game, [g('Arbok', 'b')], new Set(), 'Autumn')[0].score).toBe(2);
+    expect(huntList(game, [g('Arbok', 'b')], new Set(), 'Autumn')[0].score).toBe(2.1);
+  });
+});
+
+describe('season bonus', () => {
+  const g = (species: string, priority: string) => ({ species, priority });
+  it('a one-season A beats a year-round A, but never an S', () => {
+    const list = huntList(game, [g('Manectric', 'a'), g('Crobat', 'a'), g('Rapidash', 's')], new Set(), 'Winter', 500);
+    const man = list.find((p) => p.goals[0].name === 'Manectric' && p.goals[0].share === 100)!;
+    const cro = list.find((p) => p.goals[0].name === 'Crobat' && p.goals[0].share === 100)!;
+    expect(man.score).toBe(5.75);
+    expect(cro.score).toBe(5);
+    expect(list.indexOf(man)).toBeLessThan(list.indexOf(cro));
   });
 });
