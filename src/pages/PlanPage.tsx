@@ -49,7 +49,7 @@ function HuntNext({ open, caught, order, now }: { open: { species: string; prior
       <div className="row row--between" style={{ alignItems: 'flex-start' }}>
         <div className="stack" style={{ gap: 2 }}>
           <h1 id="hunt-h" className="h2">Plan</h1>
-          <span className="small muted">Score = each goal's share × tier (S 8 · A 5 · B 2 · C 1), minus filler and dupes. Only spots worth the time.</span>
+          <span className="small muted">Score = each goal's share × tier (S 8 · A 5 · B 2 · C 1), +5–15% if it's only there in some seasons, minus filler and dupes. Only spots worth the time.</span>
         </div>
         <div className="segmented segmented--small" role="group" aria-label="Season">
           {order.map((s) => (
