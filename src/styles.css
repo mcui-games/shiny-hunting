@@ -540,6 +540,25 @@ input:-webkit-autofill, input:-webkit-autofill:hover, input:-webkit-autofill:foc
 .next-art { width: 36px; height: 36px; border-radius: 9px; background: var(--tile); display: grid; place-items: center; flex: none; }
 .next-art .sprite { max-width: 32px; max-height: 32px; }
 .next .segmented { flex-wrap: wrap; }
+/* plan: everything else, one line each */
+.next-row .pill { white-space: normal; text-align: left; }
+.next-mini { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; border: 1px solid var(--line); border-radius: 14px; overflow: hidden; background: var(--paper); }
+.next-mini-row { display: grid; grid-template-columns: 30px 44px minmax(180px, 1.1fr) minmax(0, 2fr); gap: 10px; align-items: center; padding: 7px 12px; font-size: 14px; border-top: 1px solid var(--line); }
+.next-mini-row:first-child { border-top: 0; }
+.next-mini-row:nth-child(even) { background: color-mix(in srgb, var(--tile) 45%, transparent); }
+.next-mini-rank { font-size: 12px; color: var(--moss); text-align: right; }
+.next-mini-score { font-weight: 700; color: var(--lagoon-deep); text-align: right; }
+.next-mini-where { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.next-mini-goals { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 14px; min-width: 0; }
+.next-mini-goal { color: var(--ink); text-decoration: none; white-space: nowrap; }
+.next-mini-goal:hover { color: var(--lagoon-deep); }
+.next-mini-goal .plan-tier { font-size: 10px; padding: 1px 6px; vertical-align: 1px; }
+.next-mini-flag { color: var(--ember-ink, #A3401F); font-weight: 600; }
+@media (max-width: 720px) {
+  .next-mini-row { grid-template-columns: 26px 40px minmax(0, 1fr); }
+  .next-mini-goals { grid-column: 2 / -1; }
+  .next-mini-where { white-space: normal; }
+}
 @media (max-width: 560px) { .next-row { grid-template-columns: 40px minmax(0, 1fr); } .next-rank { display: none; } }
 @media (max-width: 1000px) { .plan { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
 @media (max-width: 600px) { .plan { grid-template-columns: minmax(0, 1fr); } }
