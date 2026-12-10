@@ -372,6 +372,8 @@ input:-webkit-autofill, input:-webkit-autofill:hover, input:-webkit-autofill:foc
 .tier-count { font: 600 12px var(--mono); opacity: .75; }
 .tier--owned .tier-label { background: var(--gilt); color: var(--gold-ink); }
 .tier--owned .tier-name { font-size: 17px; }
+.tier--sold .tier-label { background: #E3EBF7; color: #2F5FA8; }
+.tier--sold .tier-name { font-size: 17px; }
 .tier--s .tier-label { background: #FADCD3; color: #8F2D17; }
 .tier--a .tier-label { background: #FCE8CC; color: #7F4A06; }
 .tier--b .tier-label { background: #E7F0DC; color: #3D5A1E; }

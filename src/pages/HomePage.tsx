@@ -35,7 +35,11 @@ export function HomePage() {
     if (c.species !== name) g.caughtAs.add(c.species);
     groups.set(key, g);
   }
-  const owned = [...groups.values()].sort((a, b) => byName(a, b) || (a.status === 'kept' ? -1 : b.status === 'kept' ? 1 : 0));
+  const all = [...groups.values()].sort((a, b) => byName(a, b) || a.status.localeCompare(b.status));
+  // Owned = kept. Sold (and anything else you no longer have) gets its own row below.
+  const owned = all.filter((g) => g.status === 'kept');
+  const gone = all.filter((g) => g.status !== 'kept');
+  const count = (list: typeof all) => list.reduce((n, g) => n + g.count, 0);
 
   // Planned: goals not yet owned, split by how you'd hunt them.
   const planned = rows.goals.filter((g) => d.progress.get(g.species)?.kind !== 'done');
@@ -56,19 +60,27 @@ export function HomePage() {
         </div>
 
         <div className="tiers">
-          <TierRow tier="owned" label="Owned" count={s.total}>
+          <TierRow tier="owned" label="Owned" count={count(owned)}>
             {owned.length === 0 ? <span className="tier-empty">No shinies yet. Your first one goes here.</span> : owned.map((g) => {
               const sp = d.game.byName.get(g.name);
-              const kept = g.status === 'kept';
               if (!sp) return null;
-              return (
-                <MiniTile key={`${g.name}|${g.status}`} sp={sp} tone={kept ? 'owned' : 'gone'} tags={<>
-                  {g.count > 1 && <Pill tone="gold">×{g.count}</Pill>}
-                  {!kept && <Pill tone="neutral">{STATUS_LABEL[g.status]}</Pill>}
-                </>} />
-              );
+              return <MiniTile key={`${g.name}|${g.status}`} sp={sp} tone="owned" tags={g.count > 1 && <Pill tone="gold">×{g.count}</Pill>} />;
             })}
           </TierRow>
+          {gone.length > 0 && (
+            <TierRow tier="sold" label="Sold" count={count(gone)}>
+              {gone.map((g) => {
+                const sp = d.game.byName.get(g.name);
+                if (!sp) return null;
+                return (
+                  <MiniTile key={`${g.name}|${g.status}`} sp={sp} tone="owned" tags={<>
+                    {g.count > 1 && <Pill tone="gold">×{g.count}</Pill>}
+                    {g.status !== 'sold' && <Pill tone="neutral">{STATUS_LABEL[g.status]}</Pill>}
+                  </>} />
+                );
+              })}
+            </TierRow>
+          )}
           {PRIORITIES.map((p) => {
             const items = tiered.filter((g) => g.priority === p).map((g) => ({ ...g, name: g.species })).sort(byName);
             return (
