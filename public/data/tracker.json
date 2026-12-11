@@ -22,7 +22,8 @@
     {"id":"s019","species":"Machop","caught_at":"2026-11-29 14:47","encounters":6135,"method":"5x horde","location":"Jagged Pass","season":"Autumn","nature":"Bashful","status":"sold","value":2800000,"screenshot":"s019-machop.webp"},
     {"id":"s020","species":"Kadabra","current_form":"Alakazam","caught_at":"2026-12-04 16:08","encounters":60127,"method":"5x horde","location":"Lake Acuity","season":"Winter","status":"kept","value":5000000,"screenshot":"s020-kadabra.webp"},
     {"id":"s021","species":"Buneary","current_form":"Lopunny","caught_at":"2026-12-06 17:13","encounters":27538,"method":"5x horde","location":"Route 221","season":"Winter","status":"kept","value":3000000,"screenshot":"s021-buneary.webp"},
-    {"id":"s022","species":"Manectric","caught_at":"2026-12-09 13:13","encounters":35790,"method":"5x horde","location":"Route 118","season":"Winter","nature":"Timid","status":"kept","value":2800000,"screenshot":"s022-manectric.webp","note":"Lightningrod"}
+    {"id":"s022","species":"Manectric","caught_at":"2026-12-09 13:13","encounters":35790,"method":"5x horde","location":"Route 118","season":"Winter","nature":"Timid","status":"kept","value":2800000,"screenshot":"s022-manectric.webp","note":"Lightningrod"},
+    {"id":"s023","species":"Pikachu","caught_at":"2026-12-10 17:58","encounters":10678,"method":"5x horde","location":"Trophy Garden","season":"Winter","nature":"Hasty","status":"kept","value":3600000,"screenshot":"s023-pikachu.webp","note":"Discharge User for Hordes"}
   ],
   "goals": [
     {"species":"Aerodactyl","priority":"a"},
