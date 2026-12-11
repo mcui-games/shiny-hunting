@@ -1,29 +1,30 @@
 {
   "version": 1,
   "caught": [
-    {"id":"s001","species":"Aron","current_form":"Aggron","caught_at":"2026-09-23 21:04","encounters":26321,"method":"5x horde","location":"Mistralton Cave (2F)","season":"Spring","nature":"Adamant","status":"kept","value":2500000,"screenshot":"s001-aron.webp"},
+    {"id":"s001","species":"Aron","current_form":"Aggron","caught_at":"2026-09-23 21:04","encounters":26321,"method":"5x horde","location":"Mistralton Cave (2F)","season":"Spring","nature":"Adamant","status":"kept","value":3500000,"screenshot":"s001-aron.webp"},
     {"id":"s002","species":"Heatmor","caught_at":"2026-09-30 22:59","encounters":36178,"method":"5x horde","location":"Victory Road (Outside)","season":"Summer","status":"sold","value":3800000,"screenshot":"s002-heatmor.webp"},
-    {"id":"s003","species":"Krokorok","current_form":"Krookodile","caught_at":"2026-10-02 09:33","encounters":5717,"method":"5x horde","location":"Relic Castle (B2F)","season":"Summer","nature":"Impish","status":"kept","value":2000000,"screenshot":"s003-krokorok.webp"},
-    {"id":"s004","species":"Haunter","current_form":"Gengar","caught_at":"2026-10-05 18:39","encounters":17852,"method":"5x horde","location":"Bell Tower (9F)","season":"Summer","nature":"Bold","status":"kept","value":2300000,"screenshot":"s004-haunter.webp"},
-    {"id":"s005","species":"Torkoal","caught_at":"2026-10-09 10:16","encounters":21201,"method":"5x horde","location":"Magma Hideout","season":"Summer","status":"kept","value":2500000,"screenshot":"s005-torkoal.webp"},
-    {"id":"s006","species":"Litwick","current_form":"Chandelure","caught_at":"2026-10-14 04:37","encounters":27825,"method":"5x horde","location":"Celestial Tower (2F)","season":"Summer","nature":"Modest","status":"kept","value":3600000,"screenshot":"s006-litwick.webp"},
-    {"id":"s007","species":"Magikarp","current_form":"Gyarados","caught_at":"2026-10-16 17:00","encounters":20470,"method":"5x horde","location":"Dragon's Den (B1F)","season":"Summer","nature":"Jolly","status":"kept","value":3600000,"screenshot":"s007-magikarp.webp"},
-    {"id":"s008","species":"Smeargle","caught_at":"2026-10-17 16:17","encounters":7671,"method":"5x horde","location":"Artisan Cave (B1F)","season":"Summer","status":"kept","value":2000000,"screenshot":"s008-smeargle.webp"},
-    {"id":"s009","species":"Nidorino","current_form":"Nidoking","caught_at":"2026-10-17 19:14","encounters":1397,"method":"5x horde","location":"Route 13","season":"Summer","nature":"Lonely","status":"kept","value":2000000,"screenshot":"s009-nidorino.webp"},
+    {"id":"s003","species":"Krokorok","current_form":"Krookodile","caught_at":"2026-10-02 09:33","encounters":5717,"method":"5x horde","location":"Relic Castle (B2F)","season":"Summer","nature":"Impish","status":"kept","value":3100000,"screenshot":"s003-krokorok.webp"},
+    {"id":"s004","species":"Haunter","current_form":"Gengar","caught_at":"2026-10-05 18:39","encounters":17852,"method":"5x horde","location":"Bell Tower (9F)","season":"Summer","nature":"Bold","status":"kept","value":3500000,"screenshot":"s004-haunter.webp"},
+    {"id":"s005","species":"Torkoal","caught_at":"2026-10-09 10:16","encounters":21201,"method":"5x horde","location":"Magma Hideout","season":"Summer","status":"kept","value":3500000,"screenshot":"s005-torkoal.webp"},
+    {"id":"s006","species":"Litwick","current_form":"Chandelure","caught_at":"2026-10-14 04:37","encounters":27825,"method":"5x horde","location":"Celestial Tower (2F)","season":"Summer","nature":"Modest","status":"kept","value":3500000,"screenshot":"s006-litwick.webp"},
+    {"id":"s007","species":"Magikarp","current_form":"Gyarados","caught_at":"2026-10-16 17:00","encounters":20470,"method":"5x horde","location":"Dragon's Den (B1F)","season":"Summer","nature":"Jolly","status":"kept","value":4000000,"screenshot":"s007-magikarp.webp"},
+    {"id":"s008","species":"Smeargle","caught_at":"2026-10-17 16:17","encounters":7671,"method":"5x horde","location":"Artisan Cave (B1F)","season":"Summer","status":"kept","value":2800000,"screenshot":"s008-smeargle.webp"},
+    {"id":"s009","species":"Nidorino","current_form":"Nidoking","caught_at":"2026-10-17 19:14","encounters":1397,"method":"5x horde","location":"Route 13","season":"Summer","nature":"Lonely","status":"kept","value":3000000,"screenshot":"s009-nidorino.webp"},
     {"id":"s010","species":"Natu","caught_at":"2026-10-20 23:16","encounters":24235,"method":"5x horde","location":"Ruins of Alph (Outside)","season":"Summer","status":"kept","value":4000000,"screenshot":"s010-natu.webp"},
-    {"id":"s011","species":"Golett","current_form":"Golurk","caught_at":"2026-10-24 19:01","encounters":33495,"method":"5x horde","location":"Dragonspiral Tower (2F)","season":"Summer","nature":"Naughty","status":"kept","value":2500000,"screenshot":"s011-golett.webp"},
-    {"id":"s012","species":"Shuppet","current_form":"Banette","caught_at":"2026-11-03 22:41","encounters":82591,"method":"5x horde","location":"Mt. Pyre (6F)","season":"Autumn","nature":"Quiet","status":"kept","value":4000000,"screenshot":"s012-shuppet.webp","note":"Frisk"},
-    {"id":"s013","species":"Duskull","current_form":"Dusclops","caught_at":"2026-11-05 14:56","encounters":11053,"method":"5x horde","location":"Mt. Pyre (1F)","season":"Autumn","nature":"Naive","status":"kept","value":2000000,"screenshot":"s013-duskull.webp","note":"Frisk"},
-    {"id":"s014","species":"Boldore","current_form":"Gigalith","caught_at":"2026-11-13 00:00","encounters":53375,"method":"5x horde","location":"Guidance Chamber","season":"Autumn","nature":"Bold","ball":"Great Ball","status":"kept","value":2000000,"screenshot":"s014-boldore.webp"},
+    {"id":"s011","species":"Golett","current_form":"Golurk","caught_at":"2026-10-24 19:01","encounters":33495,"method":"5x horde","location":"Dragonspiral Tower (2F)","season":"Summer","nature":"Naughty","status":"kept","value":2000000,"screenshot":"s011-golett.webp"},
+    {"id":"s012","species":"Shuppet","current_form":"Banette","caught_at":"2026-11-03 22:41","encounters":82591,"method":"5x horde","location":"Mt. Pyre (6F)","season":"Autumn","nature":"Quiet","status":"kept","value":3500000,"screenshot":"s012-shuppet.webp","note":"Frisk"},
+    {"id":"s013","species":"Duskull","current_form":"Dusclops","caught_at":"2026-11-05 14:56","encounters":11053,"method":"5x horde","location":"Mt. Pyre (1F)","season":"Autumn","nature":"Naive","status":"kept","value":3800000,"screenshot":"s013-duskull.webp","note":"Frisk"},
+    {"id":"s014","species":"Boldore","current_form":"Gigalith","caught_at":"2026-11-13 00:00","encounters":53375,"method":"5x horde","location":"Guidance Chamber","season":"Autumn","nature":"Bold","ball":"Great Ball","status":"kept","value":1700000,"screenshot":"s014-boldore.webp"},
     {"id":"s015","species":"Horsea","current_form":"Kingdra","caught_at":"2026-11-15 19:45","encounters":24442,"method":"5x horde","location":"Dragon's Den (B1F)","season":"Autumn","nature":"Quirky","status":"kept","value":3000000,"screenshot":"s015-horsea.webp","note":"Damp"},
-    {"id":"s016","species":"Meowth","caught_at":"2026-11-16 12:05","encounters":2973,"method":"5x horde","location":"Treasure Beach","season":"Autumn","status":"kept","value":2000000,"screenshot":"s016-meowth.webp"},
-    {"id":"s017","species":"Koffing","current_form":"Weezing","caught_at":"2026-11-17 22:48","encounters":7182,"method":"5x horde","location":"Burned Tower (B1F)","season":"Autumn","nature":"Bashful","status":"kept","value":2000000,"screenshot":"s017-koffing.webp","note":"Reactive Gas"},
-    {"id":"s018","species":"Baltoy","current_form":"Claydol","caught_at":"2026-11-28 21:25","encounters":86406,"method":"5x horde","location":"Route 111","season":"Autumn","nature":"Naughty","status":"kept","value":2000000,"screenshot":"s018-baltoy.webp"},
+    {"id":"s016","species":"Meowth","caught_at":"2026-11-16 12:05","encounters":2973,"method":"5x horde","location":"Treasure Beach","season":"Autumn","status":"kept","value":1600000,"screenshot":"s016-meowth.webp"},
+    {"id":"s017","species":"Koffing","current_form":"Weezing","caught_at":"2026-11-17 22:48","encounters":7182,"method":"5x horde","location":"Burned Tower (B1F)","season":"Autumn","nature":"Bashful","status":"kept","value":3000000,"screenshot":"s017-koffing.webp","note":"Reactive Gas"},
+    {"id":"s018","species":"Baltoy","current_form":"Claydol","caught_at":"2026-11-28 21:25","encounters":86406,"method":"5x horde","location":"Route 111","season":"Autumn","nature":"Naughty","status":"kept","value":1400000,"screenshot":"s018-baltoy.webp"},
     {"id":"s019","species":"Machop","caught_at":"2026-11-29 14:47","encounters":6135,"method":"5x horde","location":"Jagged Pass","season":"Autumn","nature":"Bashful","status":"sold","value":2800000,"screenshot":"s019-machop.webp"},
-    {"id":"s020","species":"Kadabra","current_form":"Alakazam","caught_at":"2026-12-04 16:08","encounters":60127,"method":"5x horde","location":"Lake Acuity","season":"Winter","status":"kept","value":5000000,"screenshot":"s020-kadabra.webp"},
+    {"id":"s020","species":"Kadabra","current_form":"Alakazam","caught_at":"2026-12-04 16:08","encounters":60127,"method":"5x horde","location":"Lake Acuity","season":"Winter","status":"kept","value":4500000,"screenshot":"s020-kadabra.webp"},
     {"id":"s021","species":"Buneary","current_form":"Lopunny","caught_at":"2026-12-06 17:13","encounters":27538,"method":"5x horde","location":"Route 221","season":"Winter","status":"kept","value":3000000,"screenshot":"s021-buneary.webp"},
     {"id":"s022","species":"Manectric","caught_at":"2026-12-09 13:13","encounters":35790,"method":"5x horde","location":"Route 118","season":"Winter","nature":"Timid","status":"kept","value":2800000,"screenshot":"s022-manectric.webp","note":"Lightningrod"},
-    {"id":"s023","species":"Pikachu","caught_at":"2026-12-10 17:58","encounters":10678,"method":"5x horde","location":"Trophy Garden","season":"Winter","nature":"Hasty","status":"kept","value":3600000,"screenshot":"s023-pikachu.webp","note":"Discharge User for Hordes"}
+    {"id":"s023","species":"Pikachu","caught_at":"2026-12-10 17:58","encounters":10678,"method":"5x horde","location":"Trophy Garden","season":"Winter","nature":"Hasty","status":"kept","value":4000000,"screenshot":"s023-pikachu.webp","note":"Discharge User for Hordes"},
+    {"id":"s024","species":"Mareep","current_form":"Ampharos","caught_at":"2026-12-11 13:05","encounters":8710,"method":"5x horde","location":"Route 42","season":"Winter","status":"kept","value":3000000,"screenshot":"s024-mareep.webp"}
   ],
   "goals": [
     {"species":"Aerodactyl","priority":"a"},
@@ -149,5 +150,5 @@
     {"species":"Galvantula","priority":"a"}
   ],
   "notes": [],
-  "worth": {"cosmetics":13000000, "pokeyen":1000000}
+  "worth": {"cosmetics":13000000, "pokeyen":0}
 }
