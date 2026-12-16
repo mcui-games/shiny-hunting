@@ -24,7 +24,8 @@
     {"id":"s021","species":"Buneary","current_form":"Lopunny","caught_at":"2026-12-06 17:13","encounters":27538,"method":"5x horde","location":"Route 221","season":"Winter","status":"kept","value":3000000,"screenshot":"s021-buneary.webp"},
     {"id":"s022","species":"Manectric","caught_at":"2026-12-09 13:13","encounters":35790,"method":"5x horde","location":"Route 118","season":"Winter","nature":"Timid","status":"kept","value":2800000,"screenshot":"s022-manectric.webp","note":"Lightningrod"},
     {"id":"s023","species":"Pikachu","caught_at":"2026-12-10 17:58","encounters":10678,"method":"5x horde","location":"Trophy Garden","season":"Winter","nature":"Hasty","status":"kept","value":4000000,"screenshot":"s023-pikachu.webp","note":"Discharge User for Hordes"},
-    {"id":"s024","species":"Mareep","current_form":"Ampharos","caught_at":"2026-12-11 13:05","encounters":8710,"method":"5x horde","location":"Route 42","season":"Winter","status":"kept","value":3000000,"screenshot":"s024-mareep.webp"}
+    {"id":"s024","species":"Mareep","current_form":"Ampharos","caught_at":"2026-12-11 13:05","encounters":8710,"method":"5x horde","location":"Route 42","season":"Winter","status":"kept","value":3000000,"screenshot":"s024-mareep.webp"},
+    {"id":"s025","species":"Duosion","current_form":"Reuniclus","caught_at":"2026-12-16 16:46","encounters":39729,"method":"5x horde","location":"Route 9","season":"Winter","nature":"Modest","status":"kept","value":5500000,"screenshot":"s025-duosion.webp"}
   ],
   "goals": [
     {"species":"Aerodactyl","priority":"a"},
@@ -95,7 +96,7 @@
     {"species":"Azumarill","priority":"a"},
     {"species":"Alakazam","priority":"s"},
     {"species":"Ampharos","priority":"a"},
-    {"species":"Weavile","priority":"a"},
+    {"species":"Weavile","priority":"s"},
     {"species":"Electivire","priority":"a"},
     {"species":"Scolipede","priority":"a"},
     {"species":"Mienshao","priority":"a"},
@@ -147,7 +148,16 @@
     {"species":"Ursaring","priority":"c"},
     {"species":"Jumpluff","priority":"b"},
     {"species":"Murkrow","priority":"a"},
-    {"species":"Galvantula","priority":"a"}
+    {"species":"Galvantula","priority":"a"},
+    {"species":"Muk","priority":"b"},
+    {"species":"Hariyama","priority":"b"},
+    {"species":"Crawdaunt","priority":"b"},
+    {"species":"Staraptor","priority":"b"},
+    {"species":"Abomasnow","priority":"b"},
+    {"species":"Probopass","priority":"c"},
+    {"species":"Garchomp","priority":"b"},
+    {"species":"Slaking","priority":"b"},
+    {"species":"Snorlax","priority":"s"}
   ],
   "notes": [],
   "worth": {"cosmetics":13000000, "pokeyen":0}
