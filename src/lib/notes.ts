@@ -3,7 +3,7 @@ import type { Species } from './types';
 /**
  * A short "good for" note built from the species' Uses data, used to prefill a catch's note.
  * Ability effects first (hidden ones say so, since a given catch may not have it), then the
- * handy moves it can learn. You can overwrite it on the Owned page.
+ * handy moves it can learn. You can overwrite it on the History page.
  */
 export function suggestedNote(sp: Species | undefined): string {
   if (!sp) return '';
