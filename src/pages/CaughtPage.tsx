@@ -27,7 +27,7 @@ export function CaughtPage() {
     <div className="stack" style={{ gap: 20 }}>
       <div className="row row--between">
         <div>
-          <h1 className="h1">Owned</h1>
+          <h1 className="h1">History</h1>
           <span className="muted">{rows.caught.length} shinies</span>
         </div>
         <div className="row">
