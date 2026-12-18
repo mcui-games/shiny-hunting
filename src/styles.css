@@ -542,6 +542,23 @@ input:-webkit-autofill, input:-webkit-autofill:hover, input:-webkit-autofill:foc
 .next-art { width: 36px; height: 36px; border-radius: 9px; background: var(--tile); display: grid; place-items: center; flex: none; }
 .next-art .sprite { max-width: 32px; max-height: 32px; }
 .next .segmented { flex-wrap: wrap; }
+/* rare targets */
+.rare-icon { display: inline-block; vertical-align: -2px; flex: none; }
+.rare-panel { display: flex; flex-direction: column; gap: 12px; }
+.rare-h { display: flex; align-items: center; gap: 6px; margin: 0; }
+.rare-panel > summary { cursor: pointer; list-style: none; display: flex; flex-direction: column; align-items: flex-start; text-align: left; font-weight: 400; }
+.rare-panel > summary::-webkit-details-marker { display: none; }
+.rare-panel > summary .rare-h::after { content: '▾'; font-size: 13px; color: var(--moss); margin-left: 4px; transition: transform .15s; }
+.rare-panel:not([open]) > summary .rare-h::after { transform: rotate(-90deg); }
+.rare-list { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(300px, 1fr)); gap: 8px; }
+.rare-row { display: grid; grid-template-columns: 1fr auto; gap: 4px 10px; align-items: center; padding: 9px 12px; border: 1px solid var(--line); border-radius: 12px; background: var(--paper); }
+.rare-name { color: var(--ink); text-decoration: none; }
+.rare-name:hover { color: var(--lagoon-deep); }
+.rare-name .plan-tier { font-size: 10px; padding: 1px 6px; vertical-align: 1px; }
+.rare-lives { font-size: 12px; grid-column: 1; }
+.rare-row .pill { grid-column: 2; grid-row: 1 / span 2; align-self: center; }
+.rare-partners { grid-column: 1 / -1; }
+
 /* plan: everything else, one line each */
 .next-row .pill { white-space: normal; text-align: left; }
 .next-mini { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; border: 1px solid var(--line); border-radius: 14px; overflow: hidden; background: var(--paper); }

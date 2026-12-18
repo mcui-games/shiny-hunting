@@ -9,6 +9,18 @@ export function SparkleIcon({ size = 18, color = 'var(--sparkle)', className }: 
   );
 }
 
+/** Marks a rare target: a goal that's never more than 30% of a 5x horde. */
+export function RareIcon({ size = 14, title = 'Rare: never more than 30% of a 5x horde' }: { size?: number; title?: string }) {
+  return (
+    <svg className="rare-icon" width={size} height={size} viewBox="0 0 24 24" role="img" aria-label="Rare">
+      <title>{title}</title>
+      <path d="M12 2.5 21 9l-9 12.5L3 9z" fill="#7B4FC9" />
+      <path d="M12 2.5 16.5 9 12 21.5 7.5 9z" fill="#A27BE6" />
+      <path d="M3 9h18" stroke="#5A35A0" strokeWidth="1" />
+    </svg>
+  );
+}
+
 /** Goes back in history when there is somewhere to go back to, else to `href`. */
 export function BackLink({ href, children }: { href: string; children: ReactNode }) {
   return (

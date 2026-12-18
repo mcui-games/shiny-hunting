@@ -1,9 +1,9 @@
 import { useMemo, useState } from 'react';
 import { Sprite } from '../components/Sprite';
-import { Pill } from '../components/ui';
+import { Pill, RareIcon } from '../components/ui';
 import { gameTime } from '../lib/clock';
 import { useDerived } from '../lib/derived';
-import { caughtFamilies, huntList, peakLabel, placeType, timesLabel, type HuntPick } from '../lib/plan';
+import { caughtFamilies, huntList, peakLabel, placeType, rareTargets, timesLabel, type HuntPick, type RareTarget } from '../lib/plan';
 import { useStore } from '../lib/store';
 import { href } from '../lib/router';
 import { SEASONS, type Season } from '../lib/types';
@@ -28,6 +28,7 @@ export function PlanPage() {
 
   return (
     <div className="stack" style={{ gap: 18 }}>
+      <RarePanel open={open} caught={caught} />
       <HuntNext open={open} caught={caught} order={order} now={now} />
     </div>
   );
@@ -49,7 +50,7 @@ function HuntNext({ open, caught, order, now }: { open: { species: string; prior
       <div className="row row--between" style={{ alignItems: 'flex-start' }}>
         <div className="stack" style={{ gap: 2 }}>
           <h1 id="hunt-h" className="h2">Plan</h1>
-          <span className="small muted">Score = each goal's share × tier (S 8 · A 5 · B 2 · C 1), +5–15% if it's only there in some seasons, minus filler and dupes. Only spots worth the time.</span>
+          <span className="small muted">Score = each goal's share × tier (S 8 · A 5 · B 2 · C 1), +5–15% if it's only there in some seasons, minus filler, dupes and held partners. Only spots worth the time.</span>
         </div>
         <div className="segmented segmented--small" role="group" aria-label="Season">
           {order.map((s) => (
@@ -89,14 +90,14 @@ function HuntRow({ p, n }: { p: HuntPick; n: number }) {
               <a key={g.name} className="next-goal" href={href.species(g.id)}>
                 <span className="next-art"><Sprite id={g.id} name={g.name} shiny size={32} /></span>
                 <span className="next-goal-text">
-                  <span><b>{g.name}</b> <span className={`plan-tier plan-tier--${g.priority}`}>{g.priority.toUpperCase()}</span> <span className="mono">{g.share}%</span></span>
+                  <span><b>{g.name}</b>{g.rare && <> <RareIcon size={13} /></>} <span className={`plan-tier plan-tier--${g.priority}`}>{g.priority.toUpperCase()}</span> <span className="mono">{g.share}%</span></span>
                   {(g.via.length > 0 || peak) && <span className="small muted">{g.via.length > 0 && `via ${g.via.join(' / ')}`}{g.via.length > 0 && peak && ' · '}{peak}</span>}
                 </span>
               </a>
             );
           })}
         </div>
-        {(p.others.length > 0 || p.goals.some((g) => g.closing || g.shadow) || p.betterIn) && (
+        {(p.others.length > 0 || p.goals.some((g) => g.closing || g.shadow || g.heldFor.length) || p.betterIn) && (
           <div className="plan-meta">
             {p.others.length > 0 && (
               <span className="plan-horde mono">filler {p.others.map((o, i) => (
@@ -104,6 +105,11 @@ function HuntRow({ p, n }: { p: HuntPick; n: number }) {
               ))}</span>
             )}
             {p.goals.filter((g) => g.closing).map((g) => <Pill key={g.name} tone="ember">{g.name}'s best spot ends after {p.season}</Pill>)}
+            {p.goals.filter((g) => g.heldFor.length).map((g) => (
+              <Pill key={`held-${g.name}`} tone="ghost" title={`${g.name} is a partner for ${g.heldFor.join(', ')}: a shiny here uses up one of their lives, so it counts as waste`}>
+                {g.name} held for {g.heldFor.join(', ')}
+              </Pill>
+            ))}
             {p.goals.filter((g) => g.shadow).map((g) => (
               <Pill key={`sh-${g.name}`} tone="ghost" title={`${g.name} loses ${g.shadow!.cost} here: hunt that split to get both`}>
                 −{g.shadow!.cost} · {g.name} also with {g.shadow!.partner} ({g.shadow!.partnerTier.toUpperCase()}) at {g.shadow!.area}, {g.shadow!.season}
@@ -135,7 +141,8 @@ function MiniRow({ p, n }: { p: HuntPick; n: number }) {
       <span className="next-mini-goals">
         {p.goals.map((g) => (
           <a key={g.name} href={href.species(g.id)} className="next-mini-goal" title={g.shadow ? `−${g.shadow.cost}: also with ${g.shadow.partner} (${g.shadow.partnerTier.toUpperCase()}) at ${g.shadow.area}, ${g.shadow.season}` : undefined}>
-            {g.name} <span className={`plan-tier plan-tier--${g.priority}`}>{g.priority.toUpperCase()}</span> <span className="mono">{g.share}%</span>
+            {g.name}{g.rare && <> <RareIcon size={12} /></>} <span className={`plan-tier plan-tier--${g.priority}`}>{g.priority.toUpperCase()}</span> <span className="mono">{g.share}%</span>
+            {g.heldFor.length > 0 && <span className="muted" title={`Held for ${g.heldFor.join(', ')}`}> · held</span>}
             {g.closing && <span className="next-mini-flag" title={`Best spot ends after ${p.season}`}> · ends</span>}
             {g.shadow && <span className="muted"> · −{g.shadow.cost}</span>}
           </a>
@@ -143,5 +150,36 @@ function MiniRow({ p, n }: { p: HuntPick; n: number }) {
         {filler > 0 && <span className="muted mono small">filler {filler}%</span>}
       </span>
     </li>
+  );
+}
+
+/** Rare targets: how many partners ("lives") each still has against the phases you'd expect. */
+function RarePanel({ open, caught }: { open: { species: string; priority: string }[]; caught: ReadonlySet<number> }) {
+  const d = useDerived()!;
+  const list = useMemo(() => rareTargets(d.game, open, caught), [d.game, open, caught]);
+  // Open on wide screens; collapsed on phones so the plan stays near the top.
+  const [openPanel] = useState(() => typeof window === 'undefined' || !window.matchMedia?.('(max-width: 720px)').matches);
+  if (!list.length) return null;
+  const status = (r: RareTarget) => r.partners.length >= r.expected ? { tone: 'teal' as const, label: 'Healthy' } : r.partners.length > 0 ? { tone: 'gold' as const, label: 'Tight' } : { tone: 'neutral' as const, label: 'No lives' };
+  return (
+    <details className="panel rare-panel" open={openPanel}>
+      <summary className="stack" style={{ gap: 2 }}>
+        <span className="h3 rare-h"><RareIcon size={16} /> Rare targets · {list.length}</span>
+        <span className="small muted">Never more than 30% of a 5x horde. Each partner can take one phase, so partners are held: their solo spots count as waste until the rare one is caught.</span>
+      </summary>
+      <ul className="rare-list">
+        {list.map((r) => {
+          const st = status(r);
+          return (
+            <li key={r.name} className="rare-row">
+              <a href={href.species(r.id)} className="rare-name"><b>{r.name}</b> <span className={`plan-tier plan-tier--${r.priority}`}>{r.priority.toUpperCase()}</span> <span className="mono muted">{r.best}%</span></a>
+              <span className="rare-lives mono" title={`${r.partners.length} partners you still want vs about ${r.expected} other shinies before it shows up`}>{r.partners.length} {r.partners.length === 1 ? 'life' : 'lives'} · ~{Number.isInteger(r.expected) ? r.expected : fmt(r.expected)} phases</span>
+              <Pill tone={st.tone}>{st.label}</Pill>
+              <span className="rare-partners small muted">{r.partners.length ? r.partners.join(', ') : 'Every partner is caught: any phase is a duplicate'}</span>
+            </li>
+          );
+        })}
+      </ul>
+    </details>
   );
 }

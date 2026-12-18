@@ -56,6 +56,8 @@ export const WASTE_WEIGHT = 2;
 export const SPLIT_MIN = 40;
 /** Bonus on a goal's points by how many seasons have it at this share or better: 1 season +15%, 2 +10%, 3 +5%. */
 export const SEASON_BONUS: Record<number, number> = { 1: 0.15, 2: 0.1, 3: 0.05, 4: 0 };
+/** A goal is a rare target when it's never more than this share of a 5x horde. */
+export const RARE_MAX = 30;
 /** How much better another season must be to say "Better in …". */
 export const BETTER_BY = 0.5;
 /** Part of a goal's weight it loses in a spot when a split with a higher tier exists elsewhere. */
@@ -76,6 +78,8 @@ interface Slot {
   top: number;
   /** Goals here that lose points because a better split for them exists elsewhere. */
   shadows: Map<string, Shadow>;
+  /** Partners held for a rare target that isn't in this horde: counted as waste here. */
+  held: Map<string, string[]>;
   score: number;
 }
 
@@ -87,7 +91,8 @@ function prepare(game: Game, goals: PlanGoal[], caught: ReadonlySet<number>) {
   for (const g of goals) {
     const sp = game.byName.get(g.species);
     if (!sp) continue;
-    const line = new Set(game.family(sp.id).filter((f) => game.canBecome(f.id, sp.id)).map((f) => f.id));
+    // The whole family counts: a shiny Golduck breeds down into a Psyduck.
+    const line = new Set(game.family(sp.id).map((f) => f.id));
     targets.push({ name: sp.name, id: sp.id, priority: g.priority, line });
   }
   const byName = new Map(targets.map((t) => [t.name, t]));
@@ -117,15 +122,52 @@ function prepare(game: Game, goals: PlanGoal[], caught: ReadonlySet<number>) {
           if (v > 0) shares.set(t.name, v);
         }
         if (!shares.size) return;
-        let gain = 0, goal = 0, dupes = 0;
-        for (const [id, p] of comp) {
-          const w = idWeight.get(id);
-          if (w) { gain += (p / 100) * w; goal += p; } else if (isCaught(id)) dupes += p;
-        }
-        const score = round2(gain - WASTE_WEIGHT * (100 - goal) / 100);
-        slots.push({ key, row, season, time, comp, shares, dupes, goal, top: Math.max(...shares.values()), score, shadows: new Map() });
+        slots.push({ key, row, season, time, comp, shares, dupes: 0, goal: 0, top: Math.max(...shares.values()), score: 0, shadows: new Map(), held: new Map() });
       });
     }
+  }
+
+  // Rare targets: goals never more than RARE_MAX% of a 5x horde. Every other goal that shares
+  // a horde with one is a partner that can catch its phases, one shiny each. Partners stay
+  // held for that rare target: anywhere it isn't, their share counts as waste, not as gain.
+  const bestShare = new Map<string, number>();
+  for (const sl of slots) for (const [n, v] of sl.shares) bestShare.set(n, Math.max(bestShare.get(n) ?? 0, v));
+  const rare = new Set([...bestShare].filter(([, b]) => b <= RARE_MAX).map(([n]) => n));
+  const heldFor = new Map<string, Set<string>>();
+  for (const sl of slots) {
+    for (const r of sl.shares.keys()) {
+      if (!rare.has(r)) continue;
+      for (const g of sl.shares.keys()) {
+        // A rare target is never held for another, and neither is an S goal: those are the hunts themselves.
+        if (g === r || rare.has(g) || byName.get(g)!.priority === 's') continue;
+        const set = heldFor.get(g) ?? new Set<string>();
+        set.add(r);
+        heldFor.set(g, set);
+      }
+    }
+  }
+  /** Goal `g` is held here: it's a rare target's partner and none of its rare targets are in this horde. */
+  const isHeld = (sl: Slot, g: string) => {
+    const rs = heldFor.get(g);
+    return !!rs && ![...rs].some((r) => sl.shares.has(r));
+  };
+  const leadOf = (id: number) => {
+    let lead: Target | null = null;
+    for (const t of targets) if (t.line.has(id) && (!lead || (TIER_WEIGHT[t.priority] ?? 1) > (TIER_WEIGHT[lead.priority] ?? 1))) lead = t;
+    return lead;
+  };
+
+  for (const sl of slots) {
+    let gain = 0, goal = 0, dupes = 0;
+    for (const [id, p] of sl.comp) {
+      const lead = leadOf(id);
+      if (lead && isHeld(sl, lead.name)) { sl.held.set(lead.name, [...heldFor.get(lead.name)!]); continue; }
+      const w = idWeight.get(id);
+      if (w) { gain += (p / 100) * w; goal += p; } else if (isCaught(id)) dupes += p;
+    }
+    sl.goal = goal;
+    sl.dupes = dupes;
+    sl.score = round2(gain - WASTE_WEIGHT * (100 - goal) / 100);
   }
 
   // Each goal's best share per season.
@@ -145,9 +187,8 @@ function prepare(game: Game, goals: PlanGoal[], caught: ReadonlySet<number>) {
     if (slot.score <= 0) continue;
     let add = 0;
     for (const [id, p] of slot.comp) {
-      let lead: Target | null = null;
-      for (const t of targets) if (t.line.has(id) && (!lead || (TIER_WEIGHT[t.priority] ?? 1) > (TIER_WEIGHT[lead.priority] ?? 1))) lead = t;
-      if (!lead) continue;
+      const lead = leadOf(id);
+      if (!lead || slot.held.has(lead.name)) continue;
       const v = slot.shares.get(lead.name)!;
       const seasonsAtLeast = SEASONS.filter((se) => bySeason.get(lead!.name)![se] >= v).length;
       add += (p / 100) * (TIER_WEIGHT[lead.priority] ?? 1) * (SEASON_BONUS[seasonsAtLeast] ?? 0);
@@ -180,7 +221,9 @@ function prepare(game: Game, goals: PlanGoal[], caught: ReadonlySet<number>) {
     let cost = 0;
     for (const n of slot.shares.keys()) {
       const split = bestSplit.get(n);
-      if (!split || higherPartner(slot, n)) continue;
+      // Next to its own rare target, a partner is doing its job: no penalty there.
+      const besideRare = [...(heldFor.get(n) ?? [])].some((r) => slot.shares.has(r));
+      if (!split || higherPartner(slot, n) || slot.held.has(n) || besideRare) continue;
       const c = round2(SHADOW_COST * weightOf(n));
       cost += c;
       slot.shadows.set(n, { partner: split.partner, partnerTier: byName.get(split.partner)!.priority, season: split.slot.season, area: split.slot.row.area, region: split.slot.row.region, cost: c });
@@ -204,7 +247,7 @@ function prepare(game: Game, goals: PlanGoal[], caught: ReadonlySet<number>) {
     return v;
   };
 
-  return { targets, byName, inLine, isCaught, slots, slotAt, bySeason, best, peakOf, seasonsOf, closing, sameComp };
+  return { targets, byName, inLine, isCaught, slots, slotAt, bySeason, best, peakOf, seasonsOf, closing, sameComp, rare, heldFor, bestShare };
 }
 
 const nextSeason = (s: Season) => SEASONS[(SEASONS.indexOf(s) + 1) % SEASONS.length];
@@ -290,6 +333,10 @@ export interface HuntGoal {
   closing: boolean;
   /** Lost points here because a split with a higher tier exists elsewhere. */
   shadow: Shadow | null;
+  /** A rare target (never more than RARE_MAX% of a 5x horde). */
+  rare: boolean;
+  /** Held for these rare targets: counts as waste in this horde. */
+  heldFor: string[];
 }
 
 export interface HuntPick {
@@ -351,7 +398,7 @@ export function huntList(game: Game, goals: PlanGoal[], caught: ReadonlySet<numb
       const via = new Set<string>();
       for (const [id] of slot.comp) if (t.line.has(id) && id !== t.id) via.add(game.name(id));
       const v = slot.shares.get(n)!;
-      goalsHere.push({ name: n, id: t.id, priority: t.priority, share: v, via: [...via], peak: peakOf(n), best: best(n), closing: closing(n, season, v), shadow: slot.shadows.get(n) ?? null });
+      goalsHere.push({ name: n, id: t.id, priority: t.priority, share: v, via: [...via], peak: peakOf(n), best: best(n), closing: closing(n, season, v), shadow: slot.shadows.get(n) ?? null, rare: ctx.rare.has(n), heldFor: slot.held.get(n) ?? [] });
     }
     // Is the lead goal (highest tier, then share) hunted better in another season than in any spot this one?
     const lead = [...goalsHere].sort((a, b) => (TIER_WEIGHT[b.priority] ?? 1) - (TIER_WEIGHT[a.priority] ?? 1) || b.share - a.share)[0];
@@ -439,3 +486,39 @@ export function bestSpot(game: Game, name: string, caught: ReadonlySet<number> =
   const { area, region, type, seasons } = s.row;
   return { size: 3, area, region, type, seasons, times: s.bestTimes, share: s.best, via: f.id === sp.id ? [] : [f.name] };
 }
+
+export interface RareTarget {
+  name: string; id: number; priority: string;
+  /** Its best share of any 5x horde. */
+  best: number;
+  /** Open goals that share a horde with it: each can absorb one phase. */
+  partners: string[];
+  /** Shinies you'd expect before it shows up: 100 / best − 1. */
+  expected: number;
+}
+
+/** Open rare targets, highest tier first, with their partners ("lives") and expected phases. */
+export function rareTargets(game: Game, goals: PlanGoal[], caught: ReadonlySet<number>): RareTarget[] {
+  const ctx = prepare(game, goals, caught);
+  const out: RareTarget[] = [];
+  for (const n of ctx.rare) {
+    const t = ctx.byName.get(n)!;
+    const partners = new Set<string>();
+    for (const sl of ctx.slots) if (sl.shares.has(n)) for (const g of sl.shares.keys()) if (g !== n) partners.add(g);
+    const best = ctx.bestShare.get(n)!;
+    out.push({ name: n, id: t.id, priority: t.priority, best, partners: sortByTier([...partners], ctx.byName), expected: round2(100 / best - 1) });
+  }
+  return out.sort((a, b) => (ORDER[a.priority] ?? 3) - (ORDER[b.priority] ?? 3) || a.name.localeCompare(b.name));
+}
+
+/** Best share a species' line ever has of a 5x horde (0 = no 5x horde). */
+export function bestFiveShare(game: Game, id: number): number {
+  const line = new Set(game.family(id).map((f) => f.id));
+  let best = 0;
+  for (const lid of line) for (const row of game.byId.get(lid)?.hordes ?? []) {
+    if (row.size !== 5) continue;
+    for (const comp of row.split) best = Math.max(best, comp.reduce((sum, [i, p]) => sum + (line.has(i) ? p : 0), 0));
+  }
+  return best;
+}
+export const isRareSpecies = (game: Game, id: number) => { const b = bestFiveShare(game, id); return b > 0 && b <= RARE_MAX; };

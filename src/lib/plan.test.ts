@@ -2,7 +2,7 @@ import { readFileSync } from 'node:fs';
 import { resolve as resolvePath } from 'node:path';
 import { describe, expect, it } from 'vitest';
 import { Game } from './game';
-import { bestSpot, buildPlan, huntList } from './plan';
+import { bestSpot, buildPlan, huntList, isRareSpecies, rareTargets } from './plan';
 import { SEASONS, type GameData } from './types';
 
 const game = new Game(JSON.parse(readFileSync(resolvePath(__dirname, '../../public/data/pokemon.json'), 'utf8')) as GameData);
@@ -160,5 +160,39 @@ describe('season bonus', () => {
     expect(man.score).toBe(5.75);
     expect(cro.score).toBe(5);
     expect(list.indexOf(man)).toBeLessThan(list.indexOf(cro));
+  });
+});
+
+describe('rare targets and held partners', () => {
+  const g = (species: string, priority: string) => ({ species, priority });
+  it('marks goals never above 30% of a 5x horde as rare', () => {
+    expect(isRareSpecies(game, game.byName.get('Tyranitar')!.id)).toBe(true);
+    expect(isRareSpecies(game, game.byName.get('Dragonite')!.id)).toBe(true);
+    expect(isRareSpecies(game, game.byName.get('Altaria')!.id)).toBe(false);
+  });
+  it('lists a rare target with its partners (lives) and expected phases', () => {
+    const [t] = rareTargets(game, [g('Tyranitar', 's'), g('Psyduck', 'a'), g('Steelix', 'a')], new Set());
+    expect(t.name).toBe('Tyranitar');
+    expect(t.expected).toBe(4);
+    expect(t.partners).toEqual(expect.arrayContaining(['Psyduck', 'Steelix']));
+  });
+  it('holds a partner: its solo spots stop counting, its spots beside the rare target still do', () => {
+    // Alone, Psyduck's 100% spots rank. With Tyranitar on the list, Psyduck is held for it.
+    const alone = huntList(game, [g('Psyduck', 'a')], new Set(), 'Winter', 500);
+    expect(alone.some((p) => p.goals[0].share === 100)).toBe(true);
+    const held = huntList(game, [g('Psyduck', 'a'), g('Tyranitar', 's')], new Set(), 'Winter', 500);
+    expect(held.some((p) => p.goals.length === 1 && p.goals[0].name === 'Psyduck')).toBe(false);
+    const room = held.find((p) => p.goals.some((x) => x.name === 'Tyranitar') && p.goals.some((x) => x.name === 'Psyduck'))!;
+    expect(room.goals.find((x) => x.name === 'Psyduck')!.heldFor).toEqual([]);
+    expect(room.goals.find((x) => x.name === 'Tyranitar')!.rare).toBe(true);
+  });
+  it('a lower-tier rare target still holds its partners (Garchomp holds Crobat)', () => {
+    const solo = (goals: ReturnType<typeof g>[]) => huntList(game, goals, new Set(), 'Spring', 500).filter((p) => p.goals.length === 1 && p.goals[0].name === 'Crobat' && p.goals[0].share === 100);
+    expect(solo([g('Crobat', 'a')]).length).toBeGreaterThan(0);
+    expect(solo([g('Crobat', 'a'), g('Garchomp', 'b')]).length).toBe(0);
+  });
+  it('never holds an S goal', () => {
+    const list = huntList(game, [g('Weavile', 's'), g('Mismagius', 'c')], new Set(), 'Winter', 500);
+    expect(list.some((p) => p.goals.some((x) => x.name === 'Weavile' && x.heldFor.length === 0))).toBe(true);
   });
 });
