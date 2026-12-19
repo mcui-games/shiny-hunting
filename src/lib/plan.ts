@@ -134,9 +134,11 @@ function prepare(game: Game, goals: PlanGoal[], caught: ReadonlySet<number>) {
   for (const sl of slots) for (const [n, v] of sl.shares) bestShare.set(n, Math.max(bestShare.get(n) ?? 0, v));
   const rare = new Set([...bestShare].filter(([, b]) => b <= RARE_MAX).map(([n]) => n));
   const heldFor = new Map<string, Set<string>>();
+  // Only S and A rare targets hold partners. B and C ones are a bonus: take them if they show up.
+  const holds = (r: string) => rare.has(r) && ['s', 'a'].includes(byName.get(r)!.priority);
   for (const sl of slots) {
     for (const r of sl.shares.keys()) {
-      if (!rare.has(r)) continue;
+      if (!holds(r)) continue;
       for (const g of sl.shares.keys()) {
         // A rare target is never held for another, and neither is an S goal: those are the hunts themselves.
         if (g === r || rare.has(g) || byName.get(g)!.priority === 's') continue;
@@ -495,6 +497,8 @@ export interface RareTarget {
   partners: string[];
   /** Shinies you'd expect before it shows up: 100 / best − 1. */
   expected: number;
+  /** B or C: doesn't hold its partners, just a bonus if it shows up. */
+  bonus: boolean;
 }
 
 /** Open rare targets, highest tier first, with their partners ("lives") and expected phases. */
@@ -506,7 +510,7 @@ export function rareTargets(game: Game, goals: PlanGoal[], caught: ReadonlySet<n
     const partners = new Set<string>();
     for (const sl of ctx.slots) if (sl.shares.has(n)) for (const g of sl.shares.keys()) if (g !== n) partners.add(g);
     const best = ctx.bestShare.get(n)!;
-    out.push({ name: n, id: t.id, priority: t.priority, best, partners: sortByTier([...partners], ctx.byName), expected: round2(100 / best - 1) });
+    out.push({ name: n, id: t.id, priority: t.priority, best, partners: sortByTier([...partners], ctx.byName), expected: round2(100 / best - 1), bonus: !['s', 'a'].includes(t.priority) });
   }
   return out.sort((a, b) => (ORDER[a.priority] ?? 3) - (ORDER[b.priority] ?? 3) || a.name.localeCompare(b.name));
 }

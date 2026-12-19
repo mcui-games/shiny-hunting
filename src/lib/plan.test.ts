@@ -186,10 +186,12 @@ describe('rare targets and held partners', () => {
     expect(room.goals.find((x) => x.name === 'Psyduck')!.heldFor).toEqual([]);
     expect(room.goals.find((x) => x.name === 'Tyranitar')!.rare).toBe(true);
   });
-  it('a lower-tier rare target still holds its partners (Garchomp holds Crobat)', () => {
+  it('only S and A rare targets hold partners: a B one (Garchomp) is a bonus', () => {
     const solo = (goals: ReturnType<typeof g>[]) => huntList(game, goals, new Set(), 'Spring', 500).filter((p) => p.goals.length === 1 && p.goals[0].name === 'Crobat' && p.goals[0].share === 100);
-    expect(solo([g('Crobat', 'a')]).length).toBeGreaterThan(0);
-    expect(solo([g('Crobat', 'a'), g('Garchomp', 'b')]).length).toBe(0);
+    expect(solo([g('Crobat', 'a'), g('Garchomp', 'b')]).length).toBeGreaterThan(0);
+    expect(solo([g('Crobat', 'a'), g('Garchomp', 'a')]).length).toBe(0);
+    const [r] = rareTargets(game, [g('Crobat', 'a'), g('Garchomp', 'b')], new Set());
+    expect(r.bonus).toBe(true);
   });
   it('never holds an S goal', () => {
     const list = huntList(game, [g('Weavile', 's'), g('Mismagius', 'c')], new Set(), 'Winter', 500);

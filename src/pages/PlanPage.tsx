@@ -160,12 +160,12 @@ function RarePanel({ open, caught }: { open: { species: string; priority: string
   // Open on wide screens; collapsed on phones so the plan stays near the top.
   const [openPanel] = useState(() => typeof window === 'undefined' || !window.matchMedia?.('(max-width: 720px)').matches);
   if (!list.length) return null;
-  const status = (r: RareTarget) => r.partners.length >= r.expected ? { tone: 'teal' as const, label: 'Healthy' } : r.partners.length > 0 ? { tone: 'gold' as const, label: 'Tight' } : { tone: 'neutral' as const, label: 'No lives' };
+  const status = (r: RareTarget) => r.bonus ? { tone: 'neutral' as const, label: 'Bonus' } : r.partners.length >= r.expected ? { tone: 'teal' as const, label: 'Healthy' } : r.partners.length > 0 ? { tone: 'gold' as const, label: 'Tight' } : { tone: 'neutral' as const, label: 'No lives' };
   return (
     <details className="panel rare-panel" open={openPanel}>
       <summary className="stack" style={{ gap: 2 }}>
         <span className="h3 rare-h"><RareIcon size={16} /> Rare targets · {list.length}</span>
-        <span className="small muted">Never more than 30% of a 5x horde. Each partner can take one phase, so partners are held: their solo spots count as waste until the rare one is caught.</span>
+        <span className="small muted">Never more than 30% of a 5x horde. Each partner can take one phase, so S and A rare targets hold their partners: their solo spots count as waste until the rare one is caught. B and C ones are a bonus and hold nothing.</span>
       </summary>
       <ul className="rare-list">
         {list.map((r) => {
@@ -173,7 +173,7 @@ function RarePanel({ open, caught }: { open: { species: string; priority: string
           return (
             <li key={r.name} className="rare-row">
               <a href={href.species(r.id)} className="rare-name"><b>{r.name}</b> <span className={`plan-tier plan-tier--${r.priority}`}>{r.priority.toUpperCase()}</span> <span className="mono muted">{r.best}%</span></a>
-              <span className="rare-lives mono" title={`${r.partners.length} partners you still want vs about ${r.expected} other shinies before it shows up`}>{r.partners.length} {r.partners.length === 1 ? 'life' : 'lives'} · ~{Number.isInteger(r.expected) ? r.expected : fmt(r.expected)} phases</span>
+              <span className="rare-lives mono" style={r.bonus ? { opacity: 0.7 } : undefined} title={`${r.partners.length} partners you still want vs about ${r.expected} other shinies before it shows up`}>{r.partners.length} {r.partners.length === 1 ? 'life' : 'lives'} · ~{Number.isInteger(r.expected) ? r.expected : fmt(r.expected)} phases</span>
               <Pill tone={st.tone}>{st.label}</Pill>
               <span className="rare-partners small muted">{r.partners.length ? r.partners.join(', ') : 'Every partner is caught: any phase is a duplicate'}</span>
             </li>
