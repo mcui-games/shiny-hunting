@@ -542,6 +542,12 @@ input:-webkit-autofill, input:-webkit-autofill:hover, input:-webkit-autofill:foc
 .next-art { width: 36px; height: 36px; border-radius: 9px; background: var(--tile); display: grid; place-items: center; flex: none; }
 .next-art .sprite { max-width: 32px; max-height: 32px; }
 .next .segmented { flex-wrap: wrap; }
+/* best 5x horde share on Home tiles */
+.horde-badge { font: 700 10.5px/1 var(--mono); padding: 3px 5px; border-radius: 6px; letter-spacing: -0.02em; }
+.horde-badge--full { background: #E1F1E4; color: #2A6B3A; }
+.horde-badge--split { background: #FBEFD9; color: #8A5A12; }
+.horde-badge--rare { background: #EEE6FA; color: #5A35A0; }
+
 /* rare targets */
 .rare-icon { display: inline-block; vertical-align: -2px; flex: none; }
 .rare-panel { display: flex; flex-direction: column; gap: 12px; }

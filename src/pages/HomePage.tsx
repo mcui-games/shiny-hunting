@@ -1,8 +1,8 @@
 import type { ReactNode } from 'react';
 import { GoalMenu, MiniTile } from '../components/MiniTile';
 import { Totals } from '../components/Totals';
-import { Pill, RareIcon, STATUS_LABEL } from '../components/ui';
-import { isRareSpecies } from '../lib/plan';
+import { Pill, STATUS_LABEL } from '../components/ui';
+import { bestFiveShare, RARE_MAX } from '../lib/plan';
 import { useDerived } from '../lib/derived';
 import { href } from '../lib/router';
 import { currentSpecies } from '../lib/stats';
@@ -124,10 +124,12 @@ function PlannedTile({ goal, showTier }: { goal: GoalRow; showTier?: boolean }) 
   const d = useDerived()!;
   const sp = d.game.byName.get(goal.species)!;
   const progress = d.progress.get(goal.species);
-  const rare = isRareSpecies(d.game, sp.id);
+  const share = bestFiveShare(d.game, sp.id);
   return (
     <MiniTile sp={sp} tags={<>
-      {rare && <RareIcon />}
+      {share > 0 && (
+        <span className={`horde-badge horde-badge--${share === 100 ? 'full' : share > RARE_MAX ? 'split' : 'rare'}`} title={`Best 5x horde: ${share}% of it${share <= RARE_MAX ? ' (rare target)' : ''}`}>{share}%</span>
+      )}
       {showTier && <span className={`tier-mark tier-mark--${goal.priority}`} title={PRIORITY_LABEL[goal.priority]}>{PRIORITY_SHORT[goal.priority]}</span>}
       {progress?.kind === 'evolve' && <Pill tone="teal">Have {progress.from}</Pill>}
     </>} menu={<GoalMenu species={goal.species} goal={goal} />} />
