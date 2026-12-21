@@ -14,7 +14,7 @@ import type { Season } from '../lib/types';
  * Loaded only when you open this tab.
  */
 
-type Kind = 'ground' | 'sky' | 'water' | 'ghost';
+type Kind = 'ground' | 'cave' | 'sky' | 'water' | 'ghost';
 
 interface Resident {
   key: string;
@@ -62,9 +62,10 @@ function pick(kind: Kind, r: () => number): [number, number] {
       const a = r() * Math.PI * 2, d = Math.sqrt(r()) * 0.62;
       return [POND.cx + Math.cos(a) * POND.rx * d, POND.cy + Math.sin(a) * POND.ry * d + 0.01];
     }
+    case 'cave': return [0.05 + r() * 0.3, 0.62 + r() * 0.28];
     default: {
       for (let i = 0; i < 20; i++) {
-        const x = 0.05 + r() * 0.9, y = 0.6 + r() * 0.33;
+        const x = 0.22 + r() * 0.73, y = 0.6 + r() * 0.33;
         if (!inPond(x, y, 1.25)) return [x, y];
       }
       return [0.3, 0.8];
@@ -72,10 +73,12 @@ function pick(kind: Kind, r: () => number): [number, number] {
   }
 }
 
+/** Ghosts float, flyers fly, water types swim, rock / ground / steel types hang around the cave, the rest roam the meadow. */
 const kindOf = (types: string[]): Kind =>
-  types.includes('Ghost') ? 'ghost' : types.includes('Flying') ? 'sky' : types.includes('Water') ? 'water' : 'ground';
+  types.includes('Ghost') ? 'ghost' : types.includes('Flying') ? 'sky' : types.includes('Water') ? 'water'
+    : types.some((t) => t === 'Rock' || t === 'Ground' || t === 'Steel') ? 'cave' : 'ground';
 
-const SPEED: Record<Kind, [number, number]> = { ground: [0.022, 0.036], sky: [0.03, 0.045], water: [0.012, 0.02], ghost: [0.01, 0.017] };
+const SPEED: Record<Kind, [number, number]> = { ground: [0.022, 0.036], cave: [0.016, 0.026], sky: [0.03, 0.045], water: [0.012, 0.02], ghost: [0.01, 0.017] };
 
 export function ShiniesPage() {
   const d = useDerived()!;
@@ -131,9 +134,9 @@ function Habitat({ residents, season, period }: { residents: Resident[]; season:
     if (walkers.current.has(r.key)) continue;
     const rand = rng(hash(r.key));
     let [x, y] = pick(r.kind, rand);
-    if (r.kind === 'ground' || r.kind === 'sky' || r.kind === 'ghost') {
+    if (r.kind === 'ground' || r.kind === 'cave' || r.kind === 'sky' || r.kind === 'ghost') {
       const n = counts.get(r.kind)!, i = columns.get(r.key)!;
-      const lo = r.kind === 'ground' ? 0.06 : 0.08, span = r.kind === 'ground' ? 0.88 : 0.84;
+      const [lo, span] = r.kind === 'ground' ? [0.24, 0.7] : r.kind === 'cave' ? [0.05, 0.3] : [0.08, 0.84];
       x = lo + span * ((i + 0.2 + rand() * 0.6) / n);
       for (let k = 0; r.kind === 'ground' && inPond(x, y, 1.25) && k < 12; k++) y = 0.6 + rand() * 0.33;
       if (r.kind === 'ground' && inPond(x, y, 1.25)) y = 0.62;
@@ -161,11 +164,11 @@ function Habitat({ residents, season, period }: { residents: Resident[]; season:
         const kind = kinds.get(key);
         if (!node || !kind) continue;
         let bob = 0;
-        if (kind === 'ground') bob = wk.moving ? Math.abs(Math.sin(t * 9 + wk.phase)) * 4 : Math.sin(t * 2 + wk.phase) * 0.8;
+        if (kind === 'ground' || kind === 'cave') bob = wk.moving ? Math.abs(Math.sin(t * 9 + wk.phase)) * 4 : Math.sin(t * 2 + wk.phase) * 0.8;
         else if (kind === 'sky') bob = Math.sin(t * 1.6 + wk.phase) * 7;
         else if (kind === 'ghost') bob = Math.sin(t * 1.1 + wk.phase) * 9;
         else bob = Math.sin(t * 2.2 + wk.phase) * 1.5;
-        const depth = kind === 'ground' || kind === 'water' ? 0.78 + (wk.y - 0.55) * 1.0 : kind === 'sky' ? 0.8 : 0.9;
+        const depth = kind === 'ground' || kind === 'cave' || kind === 'water' ? 0.78 + (wk.y - 0.55) * 1.0 : kind === 'sky' ? 0.8 : 0.9;
         const scale = depth * (mobile ? 0.66 : 1);
         node.style.transform = `translate(${wk.x * w}px, ${wk.y * h - bob}px) translate(-50%, -100%) scale(${scale.toFixed(3)})`;
         node.style.zIndex = String(kind === 'sky' ? 2000 + Math.round(wk.y * 1000) : Math.round(wk.y * 1000));
@@ -188,13 +191,13 @@ function Habitat({ residents, season, period }: { residents: Resident[]; season:
         const move = wk.speed * w * dt;
         if (dist <= move || dist < 0.5) {
           wk.x = wk.tx; wk.y = wk.ty; wk.moving = false;
-          wk.pauseUntil = t + 1.2 + rand() * (kind === 'ground' ? 4.5 : 2.5);
+          wk.pauseUntil = t + 1.2 + rand() * (kind === 'ground' || kind === 'cave' ? 4.5 : 2.5);
           // Short hops, not cross-map sprints: stay near where you are. Walkers go around the pond.
           let tx = wk.x, ty = wk.y;
           for (let k = 0; k < 10; k++) {
             const [nx, ny] = pick(kind, rand);
             const cx = wk.x + (nx - wk.x) * 0.4, cy = wk.y + (ny - wk.y) * 0.4;
-            if (kind === 'ground' && crossesPond(wk.x, wk.y, cx, cy)) continue;
+            if ((kind === 'ground' || kind === 'cave') && crossesPond(wk.x, wk.y, cx, cy)) continue;
             if (kind === 'water' && !inPond(cx, cy, 0.7)) continue;
             tx = cx; ty = cy; break;
           }
@@ -250,7 +253,7 @@ function Habitat({ residents, season, period }: { residents: Resident[]; season:
           onFocus={() => setHover(r.key)}
           onBlur={() => setHover((h) => (h === r.key ? null : h))}
         >
-          {(r.kind === 'ground') && <span className="resident-shadow" />}
+          {(r.kind === 'ground' || r.kind === 'cave') && <span className="resident-shadow" />}
           {r.kind === 'water' && <span className="resident-ripple" />}
           <ResidentSprite id={r.id} name={r.name} />
           {sparkle === r.key && <span key={Date.now()} className="resident-sparkle" aria-hidden="true"><i /><i /><i /></span>}
@@ -274,14 +277,16 @@ function ResidentSprite({ id, name }: { id: number; name: string }) {
   return <img className="resident-img" src={urls[i]} alt={`Shiny ${name}`} draggable={false} onError={() => setI((n) => n + 1)} />;
 }
 
-/** Sky, sun or moon, hills, trees, pond and a few drifting particles. All shapes, no image files. */
+/** Sky, sun or moon, hills, a forest treeline, a cliff with a cave, boulders, the pond and a few drifting particles. All shapes, no image files. */
 function Scenery({ season, period, reduced }: { season: Season; period: Period; reduced: boolean }) {
   const particles = useMemo(() => {
     const r = rng(hash(season + period));
     return Array.from({ length: 22 }, () => ({ left: r() * 100, top: r() * 100, delay: -r() * 14, dur: 9 + r() * 9, size: 3 + r() * 4, drift: (r() - 0.5) * 60 }));
   }, [season, period]);
   const particle = period === 'Night' && season !== 'Winter' ? 'firefly' : season === 'Winter' ? 'snow' : season === 'Autumn' ? 'leaf' : season === 'Spring' ? 'petal' : period === 'Night' ? 'firefly' : null;
-  const trees: [number, number, number][] = [[4, 49, 1.1], [11, 46, 0.9], [19, 48, 0.75], [33, 45, 0.6], [56, 45, 0.65], [86, 46, 0.95], [94, 49, 1.15]];
+  // Boulders and grass tufts: [x%, y%, size].
+  const rocks: [number, number, number][] = [[31, 71, 1], [47, 90, 0.8], [95, 68, 1.1], [60, 63, 0.7]];
+  const tufts: [number, number][] = [[27, 82], [38, 64], [52, 76], [66, 92], [90, 88], [57, 69], [44, 84], [97, 78]];
   return (
     <div className="scenery" aria-hidden="true">
       <div className="sky" />
@@ -290,14 +295,31 @@ function Scenery({ season, period, reduced }: { season: Season; period: Period; 
       <svg className="hills hills--far" viewBox="0 0 1000 300" preserveAspectRatio="none">
         <path d="M0 140 C 120 80 240 70 360 115 C 470 155 560 90 680 80 C 800 70 900 120 1000 100 L1000 300 L0 300 Z" />
       </svg>
+      <svg className="forest" viewBox="0 0 1000 200" preserveAspectRatio="none">
+        <path className="forest-back" d="M0 70 Q20 30 40 60 Q55 20 75 55 Q92 25 110 58 Q130 18 150 52 Q170 28 190 60 Q210 22 232 55 Q250 30 270 62 Q292 20 315 56 Q335 32 352 60 Q372 24 395 55 Q415 30 435 62 Q458 18 480 56 Q500 34 520 60 Q542 22 565 55 Q585 30 605 62 Q628 20 650 56 Q670 30 690 60 Q712 24 735 55 Q755 32 775 62 Q798 20 820 56 Q840 30 860 60 Q882 22 905 55 Q925 30 945 62 Q968 24 1000 56 L1000 200 L0 200 Z" />
+        <path className="forest-front" d="M0 88 Q25 55 50 82 Q72 50 98 80 Q122 52 146 84 Q170 56 196 82 Q220 50 246 84 Q270 58 296 82 Q322 52 348 84 Q372 56 398 80 Q424 50 450 84 Q474 58 500 82 Q526 52 552 84 Q576 56 602 80 Q628 50 654 84 Q678 58 704 82 Q730 52 756 84 Q780 56 806 80 Q832 50 858 84 Q882 58 908 82 Q934 52 960 84 Q980 62 1000 80 L1000 200 L0 200 Z" />
+      </svg>
       <svg className="hills hills--near" viewBox="0 0 1000 300" preserveAspectRatio="none">
         <path d="M0 95 C 150 60 300 85 450 70 C 600 55 760 80 1000 62 L1000 300 L0 300 Z" />
       </svg>
-      {trees.map(([x, y, s], i) => (
-        <svg key={i} className="tree" viewBox="0 0 60 90" style={{ left: `${x}%`, top: `${y}%`, '--s': s } as CSSProperties}>
-          {season === 'Winter'
-            ? <><rect x="27" y="62" width="6" height="22" className="trunk" /><path d="M30 4 L52 48 L8 48 Z M30 20 L56 66 L4 66 Z" className="leaves" /><path d="M30 4 L40 24 L20 24 Z M30 22 L44 44 L16 44 Z" className="snowcap" /></>
-            : <><rect x="26" y="52" width="8" height="34" rx="2" className="trunk" /><circle cx="30" cy="34" r="22" className="leaves" /><circle cx="18" cy="44" r="14" className="leaves" /><circle cx="43" cy="44" r="14" className="leaves" />{season === 'Spring' && <><circle cx="22" cy="28" r="3" className="blossom" /><circle cx="38" cy="22" r="3" className="blossom" /><circle cx="44" cy="40" r="3" className="blossom" /><circle cx="15" cy="44" r="3" className="blossom" /></>}</>}
+      <svg className="cliff" viewBox="0 0 300 260" preserveAspectRatio="xMinYMax meet">
+        <path className="cliff-rock" d="M0 260 L0 40 Q20 10 60 22 Q90 0 130 30 Q170 20 196 60 Q230 70 240 120 Q270 150 262 200 Q290 230 300 260 Z" />
+        <path className="cliff-shade" d="M0 260 L0 120 Q40 110 80 140 Q130 120 170 160 Q220 170 262 200 Q290 230 300 260 Z" />
+        <path className="cave-mouth" d="M70 260 L70 200 Q72 150 120 146 Q168 150 172 200 L172 260 Z" />
+        <path className="cave-rim" d="M64 260 L64 198 Q66 140 120 138 Q176 140 178 198 L178 260" fill="none" />
+        {season === 'Winter' && <path className="cliff-snow" d="M0 46 Q20 16 60 28 Q90 6 130 36 Q170 26 196 64 Q178 62 160 52 Q130 46 110 52 Q80 40 50 50 Q20 54 0 62 Z" />}
+        {season !== 'Winter' && <path className="cliff-moss" d="M0 52 Q30 34 62 40 Q96 24 128 44 Q160 38 186 66 Q160 60 130 58 Q98 50 66 58 Q30 54 0 66 Z" />}
+      </svg>
+      {rocks.map(([x, y, k], i) => (
+        <svg key={`r${i}`} className="boulder" viewBox="0 0 60 36" style={{ left: `${x}%`, top: `${y}%`, '--s': k } as CSSProperties}>
+          <path d="M4 34 Q2 16 18 10 Q30 2 44 10 Q58 16 56 34 Z" className="boulder-rock" />
+          <path d="M14 14 Q24 8 34 12" className="boulder-hi" fill="none" />
+        </svg>
+      ))}
+      {season !== 'Winter' && tufts.map(([x, y], i) => (
+        <svg key={`t${i}`} className="tuft" viewBox="0 0 30 20" style={{ left: `${x}%`, top: `${y}%` }}>
+          <path d="M2 20 Q6 8 9 20 Q12 4 15 20 Q18 6 21 20 Q24 10 28 20 Z" />
+          {(season === 'Spring' || season === 'Summer') && i % 2 === 0 && <circle cx="15" cy="5" r="2.6" className="flower" />}
         </svg>
       ))}
       <div className="pond" style={{ left: `${(POND.cx - POND.rx) * 100}%`, top: `${(POND.cy - POND.ry) * 100}%`, width: `${POND.rx * 200}%`, height: `${POND.ry * 200}%` }}>

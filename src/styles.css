@@ -597,14 +597,14 @@ input:-webkit-autofill, input:-webkit-autofill:hover, input:-webkit-autofill:foc
 
 /* ---------- shinies habitat ---------- */
 .habitat {
-  --sky-top: #9FD6FF; --sky-bottom: #E6F5FF; --far: #A8D49A; --near: #79BE68; --trunk: #7A5A3C; --leaves: #4E9A4A; --pond: #6CB8E0; --pond-edge: #4F9CC6;
+  --sky-top: #9FD6FF; --sky-bottom: #E6F5FF; --far: #A8D49A; --near: #79BE68; --trunk: #7A5A3C; --leaves: #4E9A4A; --pond: #6CB8E0; --pond-edge: #4F9CC6; --rock: #9A8C7C;
   position: relative; height: clamp(440px, 58vw, 640px); border-radius: 20px; overflow: hidden; isolation: isolate;
   border: 1px solid var(--line); box-shadow: 0 1px 0 rgba(0,0,0,.02), 0 12px 40px -24px rgba(20,40,30,.35); user-select: none; touch-action: manipulation;
 }
 .habitat--spring { --sky-top: #B9E2FF; --sky-bottom: #F0F8FF; --far: #B6DBA6; --near: #8DCB78; --leaves: #6DB35C; }
 .habitat--summer { --sky-top: #7CCBFF; --sky-bottom: #DFF3FF; --far: #94CB80; --near: #63B04F; --leaves: #3F8E3A; }
-.habitat--autumn { --sky-top: #F7C998; --sky-bottom: #FFF0DD; --far: #D8B272; --near: #C99A52; --leaves: #D8732F; --pond: #78AFCB; }
-.habitat--winter { --sky-top: #C6D9EE; --sky-bottom: #F2F6FB; --far: #DCE7F1; --near: #F6F9FC; --leaves: #2F6B4F; --pond: #BFD9EA; --pond-edge: #9CC2DA; }
+.habitat--autumn { --rock: #A08770; --sky-top: #F7C998; --sky-bottom: #FFF0DD; --far: #D8B272; --near: #C99A52; --leaves: #D8732F; --pond: #78AFCB; }
+.habitat--winter { --rock: #8D99A6; --sky-top: #C6D9EE; --sky-bottom: #F2F6FB; --far: #DCE7F1; --near: #F6F9FC; --leaves: #2F6B4F; --pond: #BFD9EA; --pond-edge: #9CC2DA; }
 .scenery, .scenery > * { position: absolute; pointer-events: none; }
 .scenery { inset: 0; }
 .sky { inset: 0; background: linear-gradient(var(--sky-top), var(--sky-bottom) 55%); }
@@ -615,11 +615,24 @@ input:-webkit-autofill, input:-webkit-autofill:hover, input:-webkit-autofill:foc
 .hills { left: 0; width: 100%; }
 .hills--far { top: 34%; height: 40%; fill: var(--far); }
 .hills--near { top: 47%; height: 56%; fill: var(--near); }
-.tree { width: 60px; height: 90px; transform: translate(-50%, -100%) scale(var(--s)); transform-origin: 50% 100%; }
-.tree .trunk { fill: var(--trunk); }
-.tree .leaves { fill: var(--leaves); }
-.tree .snowcap { fill: #fff; opacity: .95; }
-.tree .blossom { fill: #FFC0D6; }
+.forest { left: 0; width: 100%; top: 37%; height: 22%; }
+.forest-back { fill: color-mix(in srgb, var(--leaves) 70%, #1f3a2a); opacity: .55; }
+.forest-front { fill: color-mix(in srgb, var(--leaves) 85%, #1f3a2a); opacity: .85; }
+.habitat--winter .forest-back { fill: #6E8FA0; } .habitat--winter .forest-front { fill: #4F7184; }
+.cliff { left: 0; bottom: 22%; width: 30%; height: 44%; }
+.cliff-rock { fill: var(--rock); }
+.cliff-shade { fill: color-mix(in srgb, var(--rock) 78%, #000); opacity: .55; }
+.cave-mouth { fill: #1D1A1F; }
+.cave-rim { stroke: color-mix(in srgb, var(--rock) 70%, #000); stroke-width: 6; stroke-linecap: round; }
+.cliff-snow { fill: #fff; }
+.cliff-moss { fill: var(--near); opacity: .9; }
+.boulder { width: 60px; height: 36px; transform: translate(-50%, -100%) scale(var(--s)); transform-origin: 50% 100%; }
+.boulder-rock { fill: var(--rock); }
+.boulder-hi { stroke: rgba(255,255,255,.35); stroke-width: 2; stroke-linecap: round; }
+.habitat--winter .boulder-rock { fill: #A9B6C2; }
+.tuft { width: 30px; height: 20px; transform: translate(-50%, -100%); fill: color-mix(in srgb, var(--near) 70%, #1f3a1a); }
+.tuft .flower { fill: #FFE07A; }
+.habitat--spring .tuft .flower { fill: #FFB3CF; }
 .pond { border-radius: 50%; background: radial-gradient(ellipse at 45% 40%, color-mix(in srgb, var(--pond) 70%, #fff) 0%, var(--pond) 55%, var(--pond-edge) 100%); box-shadow: inset 0 -6px 14px rgba(0,40,80,.18), 0 0 0 5px color-mix(in srgb, var(--near) 70%, #6b5a3c); overflow: hidden; }
 .pond i { position: absolute; height: 2px; border-radius: 2px; background: rgba(255,255,255,.65); animation: shimmer 6s ease-in-out infinite; }
 .pond i:nth-child(1) { left: 22%; top: 32%; width: 22%; }
