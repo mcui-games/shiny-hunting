@@ -121,7 +121,8 @@ function Tracking({ sp }: { sp: Species }) {
 function EvolutionLine({ sp, family }: { sp: Species; family: Species[] }) {
   const d = useDerived()!;
   return (
-    <nav aria-label="Evolution line" className="evo">
+    <nav aria-label="Forms" className="evo">
+      <span className="evo-label">Forms</span>
       {family.map((f, i) => {
         const parent = family.find((p) => p.evolvesTo.some((e) => e.id === f.id));
         const how = parent?.evolvesTo.find((e) => e.id === f.id)?.how;
@@ -129,7 +130,7 @@ function EvolutionLine({ sp, family }: { sp: Species; family: Species[] }) {
           <Fragment key={f.id}>
             {i > 0 && how && <span className="evo-arrow" aria-label={`evolves by ${how}`}>→ {how}{parent && family.indexOf(parent) !== i - 1 ? ` (from ${parent.name})` : ''}</span>}
             <a className="evo-step" href={href.species(f.id)} aria-current={f.id === sp.id ? 'page' : undefined}>
-              <Sprite id={f.id} name={f.name} shiny size={28} />
+              <Sprite id={f.id} name={f.name} shiny size={32} />
               {f.name}
               {isOwnedState(d.dex.get(f.name).state) && <SparkleIcon size={12} />}
             </a>

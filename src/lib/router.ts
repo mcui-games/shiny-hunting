@@ -3,7 +3,7 @@ import { useEffect, useState } from 'react';
 export type Route =
   | { page: 'home' }
   | { page: 'plan' }
-  | { page: 'dex' }
+  | { page: 'shinies' }
   | { page: 'species'; id: number }
   | { page: 'caught' }
   | { page: 'stats' }
@@ -25,7 +25,8 @@ export function parseHash(hash: string): Route {
     }
     case 'plan': return { page: 'plan' };
     case 'caught': return { page: 'caught' };
-    case 'dex': return { page: 'dex' };
+    case 'shinies': return { page: 'shinies' };
+    case 'dex': return { page: 'home' }; // the Dex list is gone: everything is on the Tier page now
     case 'goals': return { page: 'home' }; // the old Goals page is part of Home now
     case 'stats': return { page: 'stats' };
     case 'catch':
@@ -39,7 +40,7 @@ export function parseHash(hash: string): Route {
 export const href = {
   home: () => '#/',
   plan: () => '#/plan',
-  dex: () => '#/dex',
+  shinies: () => '#/shinies',
   species: (id: number) => `#/p/${id}`,
   caught: () => '#/caught',
   stats: () => '#/stats',

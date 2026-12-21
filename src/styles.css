@@ -150,6 +150,7 @@ button, input, select, textarea { font: inherit; color: inherit; }
 .evo { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; }
 .evo-step { display: inline-flex; align-items: center; gap: 6px; padding: 4px 10px 4px 4px; border-radius: 999px; background: var(--tile); color: var(--ink); text-decoration: none; font-weight: 600; font-size: 14px; }
 .evo-step[aria-current='page'] { background: var(--ink); color: #fff; }
+.evo-label { font-size: 12px; font-weight: 700; color: var(--moss); text-transform: uppercase; letter-spacing: 0.06em; margin-right: 2px; }
 .evo-arrow { font-size: 12px; color: var(--moss); display: inline-flex; align-items: center; gap: 4px; }
 
 .table-box { overflow-x: auto; margin: 0 -4px; padding: 0 4px; }
@@ -378,6 +379,12 @@ input:-webkit-autofill, input:-webkit-autofill:hover, input:-webkit-autofill:foc
 .tier--a .tier-label { background: #FCE8CC; color: #7F4A06; }
 .tier--b .tier-label { background: #E7F0DC; color: #3D5A1E; }
 .tier--c .tier-label { background: #E3EBF3; color: #2E4A66; }
+.tier--d .tier-label { background: #EEF1EF; color: var(--neutral-ink); }
+.tier--legend .tier-label { background: linear-gradient(160deg, #F6E7B8, #E9D3F5); color: #5A3E12; }
+.tier--legend .tier-name { font-size: 15px; }
+.done-check { display: inline-grid; place-items: center; width: 20px; height: 20px; border-radius: 50%; background: #2A6B3A; color: #fff; font: 700 12px/1 var(--display); }
+.find .input { width: 200px; }
+@media (max-width: 560px) { .find .input { width: 150px; } }
 .tier--egg .tier-label, .tier--fishing .tier-label, .tier--three .tier-label { background: #EEF1EF; color: var(--neutral-ink); }
 .tier--egg .tier-name, .tier--fishing .tier-name, .tier--three .tier-name { font-size: 17px; }
 .tier-mark { font: 800 10.5px/1 var(--display); padding: 3px 6px; border-radius: 999px; }

@@ -133,6 +133,7 @@ describe('routes', () => {
   it('home is the default; old #/goals links land on home; dex has its own route', () => {
     expect(parseHash('')).toEqual({ page: 'home' });
     expect(parseHash('#/goals')).toEqual({ page: 'home' });
-    expect(parseHash('#/dex')).toEqual({ page: 'dex' });
+    expect(parseHash('#/dex')).toEqual({ page: 'home' });
+    expect(parseHash('#/shinies')).toEqual({ page: 'shinies' });
   });
 });

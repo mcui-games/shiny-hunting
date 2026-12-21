@@ -3,9 +3,9 @@ import { useRoute } from './lib/router';
 import { StoreProvider, useStore } from './lib/store';
 import { CatchEditPage } from './pages/CatchEditPage';
 import { CaughtPage } from './pages/CaughtPage';
-import { DexPage } from './pages/DexPage';
 import { HomePage } from './pages/HomePage';
 import { PlanPage } from './pages/PlanPage';
+import { ShiniesPage } from './pages/ShiniesPage';
 import { SpeciesPage } from './pages/SpeciesPage';
 import { StatsPage } from './pages/StatsPage';
 
@@ -21,7 +21,7 @@ function Routes() {
       case 'species': page = <SpeciesPage key={route.id} id={route.id} />; break;
       case 'plan': page = <PlanPage />; break;
       case 'caught': page = <CaughtPage />; break;
-      case 'dex': page = <DexPage />; break;
+      case 'shinies': page = <ShiniesPage />; break;
       case 'stats': page = <StatsPage />; break;
       case 'catch-new': page = <CatchEditPage key={`new-${route.species ?? ''}`} species={route.species} />; break;
       case 'catch-edit': page = <CatchEditPage key={route.id} id={route.id} />; break;

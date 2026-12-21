@@ -8,7 +8,7 @@ import { TileCard } from './TileCard';
 import { SparkleIcon } from './ui';
 
 /**
- * Small Pokémon tile used on Home and in the Dex. `tone` sets the frame: gold for a shiny you
+ * Small Pokémon tile used on the Tier page. `tone` sets the frame: gold for a shiny you
  * own, faded for one you sold/traded/lost. With `menu`, a ⋯ button opens a small editor.
  * Resting a mouse on it for a moment opens a hover card (see TileCard); touch is unchanged.
  */
