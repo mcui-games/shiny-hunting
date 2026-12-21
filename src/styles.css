@@ -380,9 +380,6 @@ input:-webkit-autofill, input:-webkit-autofill:hover, input:-webkit-autofill:foc
 .tier--b .tier-label { background: #E7F0DC; color: #3D5A1E; }
 .tier--c .tier-label { background: #E3EBF3; color: #2E4A66; }
 .tier--d .tier-label { background: #EEF1EF; color: var(--neutral-ink); }
-.tier--legend .tier-label { background: linear-gradient(160deg, #F6E7B8, #E9D3F5); color: #5A3E12; }
-.tier--legend .tier-name { font-size: 15px; }
-.done-check { display: inline-grid; place-items: center; width: 20px; height: 20px; border-radius: 50%; background: #2A6B3A; color: #fff; font: 700 12px/1 var(--display); }
 .find .input { width: 200px; }
 @media (max-width: 560px) { .find .input { width: 150px; } }
 .tier--egg .tier-label, .tier--fishing .tier-label, .tier--three .tier-label { background: #EEF1EF; color: var(--neutral-ink); }
@@ -391,6 +388,7 @@ input:-webkit-autofill, input:-webkit-autofill:hover, input:-webkit-autofill:foc
 .tier-mark--s { background: #FADCD3; color: #8F2D17; }
 .tier-mark--a { background: #FCE8CC; color: #7F4A06; }
 .tier-mark--b { background: #E7F0DC; color: #3D5A1E; }
+.tier-mark--d { background: #EEF1EF; color: var(--neutral-ink); }
 .tier-mark--c { background: #E3EBF3; color: #2E4A66; }
 .tier-name { font-size: 28px; }
 .tier-items { align-content: start; }

@@ -26,14 +26,16 @@ export function HomePage() {
   const { rows } = useStore();
   const s = d.summary;
 
-  // Every goal stays in its tier; caught ones get a ✓. Goals you can't hunt in a 5x horde get their own rows.
+  // Only what you still need: caught goals leave the tier list (they live in Shinies).
+  // Anything you can't hunt in a 5x horde goes to the Eggs / Fishing / 3x rows instead.
   const kindOf = (g: GoalRow) => d.game.huntKind(d.game.byName.get(g.species)!);
   const sectioned = new Set<HuntKind>(SECTIONS.map((x) => x.kind));
-  const tiered = rows.goals.filter((g) => !sectioned.has(kindOf(g)));
+  const open = rows.goals.filter((g) => d.progress.get(g.species)?.kind !== 'done');
+  const tiered = open.filter((g) => !sectioned.has(kindOf(g)));
 
   // D: every final form you haven't tiered, from a family with no goal and no shiny you still own.
-  // Legendaries get their own row.
-  const { dTier, legends } = useMemo(() => {
+  // Legendaries are left out. D ones you can't hunt in a 5x horde go to the Eggs / Fishing / 3x rows.
+  const { dTier, dSectioned } = useMemo(() => {
     const taken = new Set<number>();
     for (const g of rows.goals) { const sp = d.game.byName.get(g.species); if (sp) taken.add(sp.family); }
     for (const c of rows.caught) {
@@ -41,16 +43,16 @@ export function HomePage() {
       const sp = d.game.byName.get(currentSpecies(c));
       if (sp) taken.add(sp.family);
     }
-    const goalNames = new Set(rows.goals.map((g) => g.species));
     const dTier: Species[] = [];
-    const legends: Species[] = [];
+    const dSectioned = new Map<HuntKind, Species[]>();
     for (const sp of d.game.list) {
-      if (LEGENDARY.has(sp.name)) { if (!goalNames.has(sp.name)) legends.push(sp); continue; }
-      if (sp.evolvesTo.length > 0 || sp.obtainable === false || taken.has(sp.family)) continue;
-      dTier.push(sp);
+      if (LEGENDARY.has(sp.name) || sp.evolvesTo.length > 0 || sp.obtainable === false || taken.has(sp.family)) continue;
+      const kind = d.game.huntKind(sp);
+      if (sectioned.has(kind)) dSectioned.set(kind, [...(dSectioned.get(kind) ?? []), sp]);
+      else dTier.push(sp);
     }
-    return { dTier, legends };
-  }, [d.game, rows.goals, rows.caught]);
+    return { dTier, dSectioned };
+  }, [d.game, rows.goals, rows.caught]); // eslint-disable-line react-hooks/exhaustive-deps
 
   return (
     <div className="stack" style={{ gap: 28 }}>
@@ -67,7 +69,7 @@ export function HomePage() {
 
         <div className="tiers">
           {PRIORITIES.map((p) => {
-            const items = tiered.filter((g) => g.priority === p).sort(byDoneThenName(d));
+            const items = tiered.filter((g) => g.priority === p).sort((a, b) => a.species.localeCompare(b.species));
             return (
               <TierRow key={p} tier={p} label={PRIORITY_LABEL[p]} count={items.length}>
                 {items.length === 0
@@ -76,33 +78,25 @@ export function HomePage() {
               </TierRow>
             );
           })}
-          {SECTIONS.map(({ kind, tier, label }) => {
-            const items = rows.goals.filter((g) => kindOf(g) === kind).sort((a, b) => byTier(a, b));
-            if (!items.length) return null;
-            return (
-              <TierRow key={tier} tier={tier} label={label} count={items.length}>
-                {items.map((g) => <PlannedTile key={g.species} goal={g} showTier />)}
-              </TierRow>
-            );
-          })}
           <TierRow tier="d" label="D tier" count={dTier.length}>
             {dTier.map((sp) => <FreeTile key={sp.id} sp={sp} />)}
           </TierRow>
-          <TierRow tier="legend" label="Legendary" count={legends.length}>
-            {legends.map((sp) => <FreeTile key={sp.id} sp={sp} />)}
-          </TierRow>
+          {SECTIONS.map(({ kind, tier, label }) => {
+            const items = open.filter((g) => kindOf(g) === kind).sort((a, b) => byTier(a, b));
+            const extra = dSectioned.get(kind) ?? [];
+            if (!items.length && !extra.length) return null;
+            return (
+              <TierRow key={tier} tier={tier} label={label} count={items.length + extra.length}>
+                {items.map((g) => <PlannedTile key={g.species} goal={g} showTier />)}
+                {extra.map((sp) => <FreeTile key={sp.id} sp={sp} showD />)}
+              </TierRow>
+            );
+          })}
         </div>
       </section>
     </div>
   );
 }
-
-/** Open goals first, then caught ones (✓), each by name. */
-const byDoneThenName = (d: NonNullable<ReturnType<typeof useDerived>>) => (a: GoalRow, b: GoalRow) => {
-  const da = d.progress.get(a.species)?.kind === 'done' ? 1 : 0;
-  const db = d.progress.get(b.species)?.kind === 'done' ? 1 : 0;
-  return da - db || a.species.localeCompare(b.species);
-};
 
 /** Jump to any Pokémon's page (replaces the Dex search). */
 function FindPokemon() {
@@ -122,8 +116,11 @@ function FindPokemon() {
 }
 
 /** A Pokémon that isn't one of your goals: badge plus the menu to put it in a tier. */
-function FreeTile({ sp }: { sp: Species }) {
-  return <MiniTile sp={sp} tags={<HordeBadge id={sp.id} />} menu={<GoalMenu species={sp.name} />} />;
+function FreeTile({ sp, showD }: { sp: Species; showD?: boolean }) {
+  return <MiniTile sp={sp} tags={<>
+    <HordeBadge id={sp.id} />
+    {showD && <span className="tier-mark tier-mark--d" title="D tier">D</span>}
+  </>} menu={<GoalMenu species={sp.name} />} />;
 }
 
 function HordeBadge({ id }: { id: number }) {
@@ -150,11 +147,9 @@ function PlannedTile({ goal, showTier }: { goal: GoalRow; showTier?: boolean }) 
   const d = useDerived()!;
   const sp = d.game.byName.get(goal.species)!;
   const progress = d.progress.get(goal.species);
-  const done = progress?.kind === 'done';
   return (
     <MiniTile sp={sp} tags={<>
-      {done && <span className="done-check" title="Caught" aria-label="Caught">✓</span>}
-      {!done && <HordeBadge id={sp.id} />}
+      <HordeBadge id={sp.id} />
       {showTier && <span className={`tier-mark tier-mark--${goal.priority}`} title={PRIORITY_LABEL[goal.priority]}>{PRIORITY_SHORT[goal.priority]}</span>}
       {progress?.kind === 'evolve' && <Pill tone="teal">Have {progress.from}</Pill>}
     </>} menu={<GoalMenu species={goal.species} goal={goal} />} />
