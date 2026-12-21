@@ -78,7 +78,7 @@ function WorthEditor({ shinies, onDone }: { shinies: number; onDone: () => void 
   return (
     <form className="stack" style={{ gap: 10 }} onSubmit={save} onKeyDown={(e) => { if (e.key === 'Escape') onDone(); }}>
       <div className="worth-line">
-        <span>Shinies <span className="small muted">· from each shiny's value</span></span>
+        <span>Shinies</span>
         <span className="mono">{formatValue(shinies)}</span>
       </div>
       {WORTH_ITEMS.map((i, n) => (

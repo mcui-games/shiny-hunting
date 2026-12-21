@@ -59,7 +59,7 @@ export function WorthChart({ points, now = Date.now() }: { points: WorthPoint[];
           a.catch
             ? <><strong>{currentSpecies(a.catch)}</strong> <span className="worth-chart-add">+{formatValue(a.added)}</span> <span className="muted">· {dateLabel(a.time)} →</span> <span className="mono">{formatValue(a.total)}</span></>
             : <><span className="muted">Start · cosmetics + Pokeyen · {dateLabel(a.time)} →</span> <span className="mono">{formatValue(a.total)}</span></>
-        ) : <span className="muted">Over time · hover or tap a step</span>}
+        ) : null}
       </div>
       <svg width={w} height={H} role="img" aria-label={summary}
         onPointerMove={onMove} onPointerDown={onMove} onPointerLeave={() => setActive(null)}>
