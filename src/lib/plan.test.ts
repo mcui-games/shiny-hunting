@@ -193,8 +193,23 @@ describe('rare targets and held partners', () => {
     const [r] = rareTargets(game, [g('Crobat', 'a'), g('Garchomp', 'b')], new Set());
     expect(r.bonus).toBe(true);
   });
-  it('never holds an S goal', () => {
+  it('a B or C rare target holds nothing (Mismagius leaves Weavile alone)', () => {
     const list = huntList(game, [g('Weavile', 's'), g('Mismagius', 'c')], new Set(), 'Winter', 500);
     expect(list.some((p) => p.goals.some((x) => x.name === 'Weavile' && x.heldFor.length === 0))).toBe(true);
+  });
+  it('holds S partners too: with Heracross needing every life, solo Rapidash drops out', () => {
+    const solo = (goals: ReturnType<typeof g>[]) => huntList(game, goals, new Set(), 'Spring', 500).filter((p) => p.goals.length === 1 && p.goals[0].name === 'Rapidash');
+    expect(solo([g('Rapidash', 's')]).length).toBeGreaterThan(0);
+    expect(solo([g('Rapidash', 's'), g('Heracross', 's')]).length).toBe(0);
+  });
+  it('pressure is expected phases ÷ lives: a rare target with spare partners holds each one less', () => {
+    const few = rareTargets(game, [g('Tyranitar', 's'), g('Steelix', 'a')], new Set())[0];
+    const many = rareTargets(game, [g('Tyranitar', 's'), g('Steelix', 'a'), g('Crobat', 'a'), g('Psyduck', 'a'), g('Parasect', 'b'), g('Ursaring', 'b'), g('Golem', 'c')], new Set())[0];
+    expect(few.pressure).toBe(1);
+    expect(many.pressure).toBeCloseTo(4 / 6, 2);
+    // A partly held partner keeps part of its points away from the rare target.
+    const list = huntList(game, [g('Tyranitar', 's'), g('Steelix', 'a'), g('Crobat', 'a'), g('Psyduck', 'a'), g('Parasect', 'b'), g('Ursaring', 'b'), g('Golem', 'c')], new Set(), 'Winter', 500);
+    const psy = list.find((p) => p.goals.length === 1 && p.goals[0].name === 'Psyduck' && p.goals[0].share === 100);
+    if (psy) expect(psy.goals[0].pressure).toBeCloseTo(0.67, 2);
   });
 });

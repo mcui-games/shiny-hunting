@@ -178,7 +178,14 @@
     {"species":"Donphan","priority":"a"},
     {"species":"Forretress","priority":"b"},
     {"species":"Luvdisc","priority":"c"},
-    {"species":"Skuntank","priority":"b"}
+    {"species":"Skuntank","priority":"b"},
+    {"species":"Drapion","priority":"c"},
+    {"species":"Glalie","priority":"b"},
+    {"species":"Furret","priority":"b"},
+    {"species":"Exeggutor","priority":"a"},
+    {"species":"Wigglytuff","priority":"a"},
+    {"species":"Clefable","priority":"b"},
+    {"species":"Hitmontop","priority":"s"}
   ],
   "notes": [],
   "worth": {"cosmetics":13000000, "pokeyen":0}
