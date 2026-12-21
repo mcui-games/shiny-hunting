@@ -49,8 +49,7 @@ function HuntNext({ open, caught, order, now }: { open: { species: string; prior
     <section className="panel next" aria-labelledby="hunt-h">
       <div className="row row--between" style={{ alignItems: 'flex-start' }}>
         <div className="stack" style={{ gap: 2 }}>
-          <h1 id="hunt-h" className="h2">Plan</h1>
-          <span className="small muted">Score = each goal's share × tier (S 8 · A 5 · B 2 · C 1), +5–15% if it's only there in some seasons, minus filler, dupes and held partners. Only spots worth the time.</span>
+          <h1 id="hunt-h" className="h2" title="Score = each goal's share × tier (S 8 · A 5 · B 2 · C 1), +5–15% if seasonal, minus filler, dupes and held partners">Plan</h1>
         </div>
         <div className="segmented segmented--small" role="group" aria-label="Season">
           {order.map((s) => (
@@ -164,8 +163,7 @@ function RarePanel({ open, caught }: { open: { species: string; priority: string
   return (
     <details className="panel rare-panel" open={openPanel}>
       <summary className="stack" style={{ gap: 2 }}>
-        <span className="h3 rare-h"><RareIcon size={16} /> Rare targets · {list.length}</span>
-        <span className="small muted">Never more than 30% of a 5x horde. Each partner can take one phase. S and A rare targets hold their partners (any tier): away from the rare target, a partner loses expected phases ÷ lives of its points. B and C ones are a bonus and hold nothing.</span>
+        <span className="h3 rare-h" title="Never more than 30% of a 5x horde. S and A rare targets hold their partners: away from it, a partner loses expected phases ÷ lives of its points. B and C ones hold nothing."><RareIcon size={16} /> Rare targets · {list.length}</span>
       </summary>
       <ul className="rare-list">
         {list.map((r) => {

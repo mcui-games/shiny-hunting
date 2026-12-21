@@ -171,7 +171,6 @@ export function CatchEditPage({ id, species }: { id?: string; species?: string }
           <div className="field">
             <label htmlFor="f-value">Value</label>
             <input id="f-value" maxLength={30} className="input mono" placeholder="e.g. 2.5M" value={row.value} onChange={set('value')} {...inv('value')} />
-            <span className="field-hint">Pokeyen. Adds to your net worth on Stats while you keep it.</span>
             {err('value')}
           </div>
           <div className="field">
@@ -200,7 +199,7 @@ export function CatchEditPage({ id, species }: { id?: string; species?: string }
                   return <option key={o.id} value={o.name}>{o.name}{via.length ? ` (via ${via.join(', ')})` : ''}</option>;
                 })}
               </select>
-              <span id="f-evo-hint" className="field-hint">Pick its final stage. Every stage in between is marked in your dex too.</span>
+              <span id="f-evo-hint" className="field-hint">Final stage.</span>
             </div>
             {row.current_form && (
               <div className="field">

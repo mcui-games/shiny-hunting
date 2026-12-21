@@ -100,12 +100,7 @@ export function ShiniesPage() {
 
   return (
     <div className="stack" style={{ gap: 14 }}>
-      <div className="row row--between" style={{ alignItems: 'flex-end' }}>
-        <div className="stack" style={{ gap: 2 }}>
-          <h1 className="h2">Shinies</h1>
-          <span className="small muted">{residents.length} living here · {now.season}, {now.period.toLowerCase()} in game · hover one to say hi, click to open it</span>
-        </div>
-      </div>
+      <h1 className="h2">Shinies</h1>
       {residents.length === 0
         ? <div className="panel"><p className="muted" style={{ margin: 0 }}>Nobody lives here yet. Your first shiny moves in when you log it.</p></div>
         : <Habitat residents={residents} season={now.season} period={now.period} />}
