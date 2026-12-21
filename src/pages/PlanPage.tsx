@@ -106,8 +106,8 @@ function HuntRow({ p, n }: { p: HuntPick; n: number }) {
             )}
             {p.goals.filter((g) => g.closing).map((g) => <Pill key={g.name} tone="ember">{g.name}'s best spot ends after {p.season}</Pill>)}
             {p.goals.filter((g) => g.heldFor.length).map((g) => (
-              <Pill key={`held-${g.name}`} tone="ghost" title={`${g.name} is a partner for ${g.heldFor.join(', ')}: a shiny here uses up one of their lives, so it counts as waste`}>
-                {g.name} held for {g.heldFor.join(', ')}
+              <Pill key={`held-${g.name}`} tone="ghost" title={`${g.name} is a partner for ${g.heldFor.join(', ')}: a shiny here uses up one of their lives, so ${Math.round(g.pressure * 100)}% of its points count as waste`}>
+                {g.name} held for {g.heldFor.join(', ')} · keeps {Math.round((1 - g.pressure) * 100)}%
               </Pill>
             ))}
             {p.goals.filter((g) => g.shadow).map((g) => (
@@ -142,7 +142,7 @@ function MiniRow({ p, n }: { p: HuntPick; n: number }) {
         {p.goals.map((g) => (
           <a key={g.name} href={href.species(g.id)} className="next-mini-goal" title={g.shadow ? `−${g.shadow.cost}: also with ${g.shadow.partner} (${g.shadow.partnerTier.toUpperCase()}) at ${g.shadow.area}, ${g.shadow.season}` : undefined}>
             {g.name}{g.rare && <> <RareIcon size={12} /></>} <span className={`plan-tier plan-tier--${g.priority}`}>{g.priority.toUpperCase()}</span> <span className="mono">{g.share}%</span>
-            {g.heldFor.length > 0 && <span className="muted" title={`Held for ${g.heldFor.join(', ')}`}> · held</span>}
+            {g.heldFor.length > 0 && <span className="muted" title={`Held for ${g.heldFor.join(', ')}`}> · keeps {Math.round((1 - g.pressure) * 100)}%</span>}
             {g.closing && <span className="next-mini-flag" title={`Best spot ends after ${p.season}`}> · ends</span>}
             {g.shadow && <span className="muted"> · −{g.shadow.cost}</span>}
           </a>
@@ -165,15 +165,16 @@ function RarePanel({ open, caught }: { open: { species: string; priority: string
     <details className="panel rare-panel" open={openPanel}>
       <summary className="stack" style={{ gap: 2 }}>
         <span className="h3 rare-h"><RareIcon size={16} /> Rare targets · {list.length}</span>
-        <span className="small muted">Never more than 30% of a 5x horde. Each partner can take one phase, so S and A rare targets hold their partners: their solo spots count as waste until the rare one is caught. B and C ones are a bonus and hold nothing.</span>
+        <span className="small muted">Never more than 30% of a 5x horde. Each partner can take one phase. S and A rare targets hold their partners (any tier): away from the rare target, a partner loses expected phases ÷ lives of its points. B and C ones are a bonus and hold nothing.</span>
       </summary>
       <ul className="rare-list">
         {list.map((r) => {
           const st = status(r);
           return (
             <li key={r.name} className="rare-row">
+              <a href={href.species(r.id)} className="rare-art" aria-hidden="true" tabIndex={-1}><Sprite id={r.id} name={r.name} shiny size={40} /></a>
               <a href={href.species(r.id)} className="rare-name"><b>{r.name}</b> <span className={`plan-tier plan-tier--${r.priority}`}>{r.priority.toUpperCase()}</span> <span className="mono muted">{r.best}%</span></a>
-              <span className="rare-lives mono" style={r.bonus ? { opacity: 0.7 } : undefined} title={`${r.partners.length} partners you still want vs about ${r.expected} other shinies before it shows up`}>{r.partners.length} {r.partners.length === 1 ? 'life' : 'lives'} · ~{Number.isInteger(r.expected) ? r.expected : fmt(r.expected)} phases</span>
+              <span className="rare-lives mono" style={r.bonus ? { opacity: 0.7 } : undefined} title={`${r.partners.length} partners you still want vs about ${r.expected} other shinies before it shows up${r.bonus ? '' : `: holds ${Math.round(r.pressure * 100)}% of each partner`}`}>{r.partners.length} {r.partners.length === 1 ? 'life' : 'lives'} · ~{Number.isInteger(r.expected) ? r.expected : fmt(r.expected)} phases</span>
               <Pill tone={st.tone}>{st.label}</Pill>
               <span className="rare-partners small muted">{r.partners.length ? r.partners.join(', ') : 'Every partner is caught: any phase is a duplicate'}</span>
             </li>

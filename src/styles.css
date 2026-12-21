@@ -557,12 +557,14 @@ input:-webkit-autofill, input:-webkit-autofill:hover, input:-webkit-autofill:foc
 .rare-panel > summary .rare-h::after { content: '▾'; font-size: 13px; color: var(--moss); margin-left: 4px; transition: transform .15s; }
 .rare-panel:not([open]) > summary .rare-h::after { transform: rotate(-90deg); }
 .rare-list { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(300px, 1fr)); gap: 8px; }
-.rare-row { display: grid; grid-template-columns: 1fr auto; gap: 4px 10px; align-items: center; padding: 9px 12px; border: 1px solid var(--line); border-radius: 12px; background: var(--paper); }
-.rare-name { color: var(--ink); text-decoration: none; }
+.rare-row { display: grid; grid-template-columns: 48px 1fr auto; gap: 4px 10px; align-items: center; padding: 9px 12px; border: 1px solid var(--line); border-radius: 12px; background: var(--paper); }
+.rare-art { grid-column: 1; grid-row: 1 / span 2; width: 48px; height: 48px; border-radius: 11px; background: var(--tile); display: grid; place-items: center; }
+.rare-art .sprite { max-width: 44px; max-height: 44px; }
+.rare-name { grid-column: 2; color: var(--ink); text-decoration: none; }
 .rare-name:hover { color: var(--lagoon-deep); }
 .rare-name .plan-tier { font-size: 10px; padding: 1px 6px; vertical-align: 1px; }
-.rare-lives { font-size: 12px; grid-column: 1; }
-.rare-row .pill { grid-column: 2; grid-row: 1 / span 2; align-self: center; }
+.rare-lives { font-size: 12px; grid-column: 2; }
+.rare-row .pill { grid-column: 3; grid-row: 1 / span 2; align-self: center; }
 .rare-partners { grid-column: 1 / -1; }
 
 /* plan: everything else, one line each */
