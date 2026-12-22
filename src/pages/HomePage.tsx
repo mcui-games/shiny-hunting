@@ -1,5 +1,6 @@
 import { useMemo, useState, type ReactNode } from 'react';
 import { GoalMenu, MiniTile } from '../components/MiniTile';
+import { Sprite } from '../components/Sprite';
 import { Totals } from '../components/Totals';
 import { Pill } from '../components/ui';
 import { LEGENDARY } from '../lib/legendary';
@@ -14,12 +15,16 @@ import { PRIORITIES, PRIORITY_LABEL, PRIORITY_SHORT, type GoalRow, type Species 
 const TIER_ORDER: Record<string, number> = { s: 0, a: 1, b: 2, c: 3 };
 const byTier = (a: GoalRow, b: GoalRow) => (TIER_ORDER[a.priority] ?? 2) - (TIER_ORDER[b.priority] ?? 2) || a.species.localeCompare(b.species);
 
-/** Goals you can't hunt in a 5x horde get their own rows under the tiers, ordered by tier. */
+/** Goals you can't hunt in a 5x horde get their own rows under the tiers, ordered by tier. Eggs last. */
 const SECTIONS: { kind: HuntKind; tier: string; label: string }[] = [
-  { kind: 'egg', tier: 'egg', label: 'Eggs' },
   { kind: 'fishing', tier: 'fishing', label: 'Fishing' },
   { kind: '3x', tier: 'three', label: '3x only' },
+  { kind: 'egg', tier: 'egg', label: 'Eggs' },
 ];
+
+/** Which rows are open. Only S to start; kept while you move around the site, reset on reload. */
+const opened = new Set<string>(['s']);
+const PEEK = 14;
 
 export function HomePage() {
   const d = useDerived()!;
@@ -71,14 +76,14 @@ export function HomePage() {
           {PRIORITIES.map((p) => {
             const items = tiered.filter((g) => g.priority === p).sort((a, b) => a.species.localeCompare(b.species));
             return (
-              <TierRow key={p} tier={p} label={PRIORITY_LABEL[p]} count={items.length}>
+              <TierRow key={p} tier={p} label={PRIORITY_LABEL[p]} count={items.length} peek={items.map((g) => d.game.byName.get(g.species)!)}>
                 {items.length === 0
                   ? <span className="tier-empty">Empty. Use ⋯ on any tile to move it here.</span>
                   : items.map((g) => <PlannedTile key={g.species} goal={g} />)}
               </TierRow>
             );
           })}
-          <TierRow tier="d" label="D tier" count={dTier.length}>
+          <TierRow tier="d" label="D tier" count={dTier.length} peek={dTier}>
             {dTier.map((sp) => <FreeTile key={sp.id} sp={sp} />)}
           </TierRow>
           {SECTIONS.map(({ kind, tier, label }) => {
@@ -86,7 +91,8 @@ export function HomePage() {
             const extra = dSectioned.get(kind) ?? [];
             if (!items.length && !extra.length) return null;
             return (
-              <TierRow key={tier} tier={tier} label={label} count={items.length + extra.length}>
+              <TierRow key={tier} tier={tier} label={label} count={items.length + extra.length}
+                peek={[...items.map((g) => d.game.byName.get(g.species)!), ...extra]}>
                 {items.map((g) => <PlannedTile key={g.species} goal={g} showTier />)}
                 {extra.map((sp) => <FreeTile key={sp.id} sp={sp} showD />)}
               </TierRow>
@@ -130,15 +136,26 @@ function HordeBadge({ id }: { id: number }) {
   return <span className={`horde-badge horde-badge--${share === 100 ? 'full' : share > RARE_MAX ? 'split' : 'rare'}`} title={`Best 5x horde: ${share}% of it${share <= RARE_MAX ? ' (rare target)' : ''}`}>{share}%</span>;
 }
 
-function TierRow({ tier, label, count, children }: { tier: string; label: string; count: number; children: ReactNode }) {
+function TierRow({ tier, label, count, peek, children }: { tier: string; label: string; count: number; peek: Species[]; children: ReactNode }) {
   const short = label.replace(/ tier$/, '');
+  const [open, setOpen] = useState(opened.has(tier));
+  const toggle = () => { if (open) opened.delete(tier); else opened.add(tier); setOpen(!open); };
+  const id = `tier-items-${tier}`;
   return (
-    <section className={`tier tier--${tier}`} aria-label={`${label}, ${count}`}>
-      <div className="tier-label">
+    <section className={`tier tier--${tier}${open ? '' : ' tier--closed'}`} aria-label={`${label}, ${count}`}>
+      <button type="button" className="tier-label" aria-expanded={open} aria-controls={id} onClick={toggle}>
         <span className="tier-name">{short}</span>
         <span className="tier-count">{count}</span>
-      </div>
-      <div className="mini-grid tier-items">{children}</div>
+        <svg className="tier-chev" width="14" height="14" viewBox="0 0 16 16" aria-hidden="true"><path d="M4 6l4 4 4-4" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" /></svg>
+      </button>
+      {open
+        ? <div id={id} className="mini-grid tier-items">{children}</div>
+        : (
+          <button type="button" id={id} className="tier-peek" onClick={toggle} aria-label={`Open ${label}`} tabIndex={-1}>
+            {peek.slice(0, PEEK).map((sp) => <Sprite key={sp.id} id={sp.id} name={sp.name} shiny={false} size={40} />)}
+            {peek.length > PEEK && <span className="tier-more">+{peek.length - PEEK}</span>}
+          </button>
+        )}
     </section>
   );
 }
