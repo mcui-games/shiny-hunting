@@ -368,7 +368,15 @@ input:-webkit-autofill, input:-webkit-autofill:hover, input:-webkit-autofill:foc
 /* ---------- tier list (Home) ---------- */
 .tiers { display: flex; flex-direction: column; gap: 10px; }
 .tier { display: grid; grid-template-columns: 92px minmax(0, 1fr); gap: 12px; align-items: stretch; background: var(--paper); border: 1px solid var(--line); border-radius: 18px; padding: 10px; }
-.tier-label { border-radius: 12px; display: flex; flex-direction: column; align-items: center; justify-content: flex-start; gap: 2px; padding: 22px 6px 10px; text-align: center; }
+.tier-label { border-radius: 12px; display: flex; flex-direction: column; align-items: center; justify-content: flex-start; gap: 2px; padding: 22px 6px 10px; text-align: center; border: 0; font: inherit; cursor: pointer; }
+.tier-label:focus-visible, .tier-peek:focus-visible { outline: 2px solid var(--ink, #1c2421); outline-offset: 2px; }
+.tier-chev { margin-top: 4px; opacity: .6; transition: transform .15s ease; }
+.tier--closed .tier-chev { transform: rotate(-90deg); }
+.tier--closed .tier-label { padding: 10px 6px; justify-content: center; }
+.tier-peek { display: flex; align-items: center; gap: 2px; min-width: 0; overflow: hidden; background: none; border: 0; padding: 0 4px; cursor: pointer; border-radius: 12px; }
+.tier-peek:hover { background: rgba(0,0,0,.025); }
+.tier-peek .sprite { flex: none; opacity: .85; }
+.tier-more { flex: none; font: 600 12px var(--mono); color: var(--moss); padding-left: 6px; }
 .tier-name { font: 800 22px/1.05 var(--display); letter-spacing: -0.01em; }
 .tier-count { font: 600 12px var(--mono); opacity: .75; }
 .tier--owned .tier-label { background: var(--gilt); color: var(--gold-ink); }
@@ -397,6 +405,10 @@ input:-webkit-autofill, input:-webkit-autofill:hover, input:-webkit-autofill:foc
   .tier { grid-template-columns: minmax(0, 1fr); gap: 8px; padding: 8px; }
   .tier-label { flex-direction: row; justify-content: space-between; padding: 6px 12px; }
   .tier .tier-name { font-size: 16px; }
+  .tier-label .tier-count { margin-left: auto; margin-right: 8px; }
+  .tier-chev { margin-top: 0; }
+  .tier--closed .tier-label { justify-content: space-between; padding: 6px 12px; }
+  .tier-peek { display: none; }
 }
 
 /* ---------- hunt badge (5x / 3x / egg / other) ---------- */
