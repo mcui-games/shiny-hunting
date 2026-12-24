@@ -149,7 +149,7 @@
     {"species":"Masquerain","priority":"c"},
     {"species":"Ursaring","priority":"b"},
     {"species":"Jumpluff","priority":"b"},
-    {"species":"Murkrow","priority":"a"},
+    {"species":"Murkrow","priority":"s"},
     {"species":"Galvantula","priority":"b"},
     {"species":"Muk","priority":"b"},
     {"species":"Hariyama","priority":"b"},
@@ -194,7 +194,7 @@
     {"species":"Cacturne","priority":"b"},
     {"species":"Seviper","priority":"b"},
     {"species":"Ditto","priority":"b"},
-    {"species":"Lanturn","priority":"c"},
+    {"species":"Lanturn","priority":"a"},
     {"species":"Bronzong","priority":"c"},
     {"species":"Zoroark","priority":"s"},
     {"species":"Lumineon","priority":"c"},
@@ -222,5 +222,5 @@
     {"species":"Braviary","priority":"b"}
   ],
   "notes": [],
-  "worth": {"cosmetics":13000000, "pokeyen":0}
+  "worth": {"cosmetics":9000000, "pokeyen":9000000}
 }

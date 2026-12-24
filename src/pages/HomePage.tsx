@@ -152,7 +152,7 @@ function TierRow({ tier, label, count, peek, children }: { tier: string; label: 
         ? <div id={id} className="mini-grid tier-items">{children}</div>
         : (
           <button type="button" id={id} className="tier-peek" onClick={toggle} aria-label={`Open ${label}`} tabIndex={-1}>
-            {peek.slice(0, PEEK).map((sp) => <Sprite key={sp.id} id={sp.id} name={sp.name} shiny={false} size={40} />)}
+            {peek.slice(0, PEEK).map((sp) => <Sprite key={sp.id} id={sp.id} name={sp.name} shiny size={40} />)}
             {peek.length > PEEK && <span className="tier-more">+{peek.length - PEEK}</span>}
           </button>
         )}
