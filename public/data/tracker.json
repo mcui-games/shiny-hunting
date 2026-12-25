@@ -28,7 +28,8 @@
     {"id":"s025","species":"Duosion","current_form":"Reuniclus","caught_at":"2026-12-16 16:46","encounters":39729,"method":"5x horde","location":"Route 9","season":"Winter","nature":"Modest","status":"kept","value":5500000,"screenshot":"s025-duosion.webp"},
     {"id":"s026","species":"Slowbro","caught_at":"2026-12-18 15:14","encounters":20037,"method":"5x horde","location":"Icefall Cave (Back Room)","season":"Winter","nature":"Bold","status":"kept","value":2500000,"screenshot":"s026-slowbro.webp"},
     {"id":"s027","species":"Donphan","caught_at":"2026-12-19 22:38","encounters":13760,"method":"5x horde","location":"Mt. Silver Cave (Northern Room)","season":"Winter","status":"kept","value":1500000,"screenshot":"s027-donphan.webp"},
-    {"id":"s028","species":"Lanturn","caught_at":"2026-12-25 02:01","encounters":64517,"method":"5x horde","location":"Underwater (Route 124)","season":"Winter","status":"kept","value":2800000,"screenshot":"s028-lanturn.webp"}
+    {"id":"s028","species":"Lanturn","caught_at":"2026-12-25 02:01","encounters":64517,"method":"5x horde","location":"Underwater (Route 124)","season":"Winter","status":"kept","value":2800000,"screenshot":"s028-lanturn.webp"},
+    {"id":"s029","species":"Swinub","current_form":"Mamoswine","caught_at":"2026-12-25 12:57","encounters":2330,"method":"5x horde","location":"Ice Path (B2F)","season":"Winter","status":"kept","screenshot":"s029-swinub.webp"}
   ],
   "goals": [
     {"species":"Aerodactyl","priority":"a"},
