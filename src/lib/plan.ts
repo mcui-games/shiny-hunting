@@ -5,8 +5,9 @@ import { SEASONS, TIMES, type HordeRow, type Season, type Share } from './types'
  * The seasonal plan and the "Hunt next" list.
  *
  * Every 5x horde × season × time of day gets one score:
- *   each goal's share × its tier weight (S 8, A 5, B 2, C 1), minus the share that isn't a goal
- *   at all (filler or a species you already have), at the weight of a B goal.
+ *   each goal's share × its tier weight (SS 13, S 8, A 5, B 2, C 1), minus the share that isn't a goal
+ *   at all (filler or a species you already have), at the weight of a B goal. Where an SS goal is in
+ *   the horde, duplicates cost nothing: you'd take dupes to get it. Filler still costs.
  * So two A goals at 50/50 (5) beat a solo B (2), an S at 50% with filler (3) beats a solo B too,
  * a B at 50% with filler scores 0 and a goal at 20% with 80% filler scores 0 or less: not worth
  * the time, never listed.
@@ -49,7 +50,9 @@ export interface PlanCard {
 
 export type Plan = Record<Season, PlanCard[]>;
 
-export const TIER_WEIGHT: Record<string, number> = { s: 8, a: 5, b: 2, c: 1 };
+export const TIER_WEIGHT: Record<string, number> = { ss: 13, s: 8, a: 5, b: 2, c: 1 };
+/** Tiers whose rare targets hold their partners. */
+const HOLDING = ['ss', 's', 'a'];
 /** What each whole horde of filler or duplicates costs, in tier weight (same as a B). */
 export const WASTE_WEIGHT = 2;
 /** Share both goals need for a spot to count as a split. */
@@ -62,7 +65,7 @@ export const RARE_MAX = 30;
 export const BETTER_BY = 0.5;
 /** Part of a goal's weight it loses in a spot when a split with another wanted goal exists elsewhere. */
 export const SHADOW_COST = 0.25;
-const ORDER: Record<string, number> = { s: 0, a: 1, b: 2, c: 3 };
+const ORDER: Record<string, number> = { ss: -1, s: 0, a: 1, b: 2, c: 3 };
 
 /** A split elsewhere that pairs this goal with a higher-tier goal. */
 export interface Shadow { partner: string; partnerTier: string; season: Season; area: string; region: string; cost: number }
@@ -146,8 +149,8 @@ function prepare(game: Game, goals: PlanGoal[], caught: ReadonlySet<number>) {
     const lives = partnersOf.get(r)?.size ?? 0;
     return lives ? Math.min(1, (100 / bestShare.get(r)! - 1) / lives) : 1;
   };
-  // Only S and A rare targets hold partners. B and C ones are a bonus: take them if they show up.
-  const holds = (r: string) => rare.has(r) && ['s', 'a'].includes(byName.get(r)!.priority);
+  // Only SS, S and A rare targets hold partners. B and C ones are a bonus: take them if they show up.
+  const holds = (r: string) => rare.has(r) && HOLDING.includes(byName.get(r)!.priority);
   const heldFor = new Map<string, Set<string>>();
   for (const [r, ps] of partnersOf) {
     if (!holds(r)) continue;
@@ -181,7 +184,8 @@ function prepare(game: Game, goals: PlanGoal[], caught: ReadonlySet<number>) {
     }
     sl.goal = goal;
     sl.dupes = dupes;
-    sl.score = round2(gain - WASTE_WEIGHT * (100 - goal) / 100);
+    const ss = [...sl.shares.keys()].some((n) => byName.get(n)!.priority === 'ss');
+    sl.score = round2(gain - WASTE_WEIGHT * (100 - goal - (ss ? dupes : 0)) / 100);
   }
 
   // Each goal's best share per season.
@@ -528,7 +532,7 @@ export function rareTargets(game: Game, goals: PlanGoal[], caught: ReadonlySet<n
     const partners = new Set<string>();
     for (const sl of ctx.slots) if (sl.shares.has(n)) for (const g of sl.shares.keys()) if (g !== n) partners.add(g);
     const best = ctx.bestShare.get(n)!;
-    out.push({ name: n, id: t.id, priority: t.priority, best, partners: sortByTier([...partners], ctx.byName), expected: round2(100 / best - 1), bonus: !['s', 'a'].includes(t.priority), pressure: partners.size ? round2(Math.min(1, (100 / best - 1) / partners.size)) : 1 });
+    out.push({ name: n, id: t.id, priority: t.priority, best, partners: sortByTier([...partners], ctx.byName), expected: round2(100 / best - 1), bonus: !HOLDING.includes(t.priority), pressure: partners.size ? round2(Math.min(1, (100 / best - 1) / partners.size)) : 1 });
   }
   return out.sort((a, b) => (ORDER[a.priority] ?? 3) - (ORDER[b.priority] ?? 3) || a.name.localeCompare(b.name));
 }

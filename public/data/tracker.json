@@ -29,7 +29,7 @@
     {"id":"s026","species":"Slowbro","caught_at":"2026-12-18 15:14","encounters":20037,"method":"5x horde","location":"Icefall Cave (Back Room)","season":"Winter","nature":"Bold","status":"kept","value":2500000,"screenshot":"s026-slowbro.webp"},
     {"id":"s027","species":"Donphan","caught_at":"2026-12-19 22:38","encounters":13760,"method":"5x horde","location":"Mt. Silver Cave (Northern Room)","season":"Winter","status":"kept","value":1500000,"screenshot":"s027-donphan.webp"},
     {"id":"s028","species":"Lanturn","caught_at":"2026-12-25 02:01","encounters":64517,"method":"5x horde","location":"Underwater (Route 124)","season":"Winter","status":"kept","value":2800000,"screenshot":"s028-lanturn.webp"},
-    {"id":"s029","species":"Swinub","current_form":"Mamoswine","caught_at":"2026-12-25 12:57","encounters":2330,"method":"5x horde","location":"Ice Path (B2F)","season":"Winter","status":"kept","screenshot":"s029-swinub.webp"}
+    {"id":"s029","species":"Swinub","current_form":"Mamoswine","caught_at":"2026-12-25 12:57","encounters":2330,"method":"5x horde","location":"Ice Path (B2F)","season":"Winter","status":"kept","value":2000000,"screenshot":"s029-swinub.webp"}
   ],
   "goals": [
     {"species":"Aerodactyl","priority":"a"},
@@ -38,20 +38,20 @@
     {"species":"Bisharp","priority":"b"},
     {"species":"Blastoise","priority":"b"},
     {"species":"Breloom","priority":"s"},
-    {"species":"Camerupt","priority":"s"},
+    {"species":"Camerupt","priority":"ss"},
     {"species":"Charizard","priority":"s"},
     {"species":"Cloyster","priority":"s"},
     {"species":"Crobat","priority":"a"},
     {"species":"Dragonite","priority":"s"},
     {"species":"Emboar","priority":"s"},
     {"species":"Excadrill","priority":"s"},
-    {"species":"Flygon","priority":"s"},
+    {"species":"Flygon","priority":"ss"},
     {"species":"Gallade","priority":"b"},
     {"species":"Gigalith","priority":"s"},
-    {"species":"Gliscor","priority":"s"},
+    {"species":"Gliscor","priority":"ss"},
     {"species":"Golurk","priority":"s"},
-    {"species":"Haxorus","priority":"s"},
-    {"species":"Heracross","priority":"s"},
+    {"species":"Haxorus","priority":"ss"},
+    {"species":"Heracross","priority":"ss"},
     {"species":"Hydreigon","priority":"s"},
     {"species":"Kingdra","priority":"s"},
     {"species":"Lopunny","priority":"s"},
@@ -60,7 +60,7 @@
     {"species":"Meowth","priority":"s"},
     {"species":"Metagross","priority":"s"},
     {"species":"Milotic","priority":"s"},
-    {"species":"Ninetales","priority":"s"},
+    {"species":"Ninetales","priority":"ss"},
     {"species":"Pikachu","priority":"s"},
     {"species":"Psyduck","priority":"a"},
     {"species":"Rampardos","priority":"b"},
@@ -94,7 +94,7 @@
     {"species":"Accelgor","priority":"c"},
     {"species":"Lickilicky","priority":"b"},
     {"species":"Pelipper","priority":"b"},
-    {"species":"Tyranitar","priority":"s"},
+    {"species":"Tyranitar","priority":"ss"},
     {"species":"Skarmory","priority":"b"},
     {"species":"Scizor","priority":"a"},
     {"species":"Azumarill","priority":"a"},
@@ -224,5 +224,5 @@
     {"species":"Braviary","priority":"b"}
   ],
   "notes": [],
-  "worth": {"cosmetics":9000000, "pokeyen":9000000}
+  "worth": {"cosmetics":9000000, "pokeyen":1500000}
 }

@@ -151,6 +151,28 @@ describe('hunt next scoring (S 8 · A 5 · B 2 · C 1)', () => {
   });
 });
 
+describe('SS tier (13 points, dupes free)', () => {
+  const g = (species: string, priority: string) => ({ species, priority });
+  const caught = (...names: string[]) => new Set(names.map((n) => game.byName.get(n)!.family));
+  // Victory Road (Outside) in autumn: Axew line 40%, Vullaby 60%.
+  const spot = (priority: string, owned: Set<number>) =>
+    huntList(game, [g('Haxorus', priority)], owned, 'Autumn', 500).find((p) => p.row.area === 'Victory Road (Outside)')!;
+  it('an SS goal is worth more than the same goal at S', () => {
+    expect(spot('ss', new Set()).score).toBeGreaterThan(spot('s', new Set()).score);
+  });
+  it('next to an SS goal, duplicates cost nothing; filler still does', () => {
+    const filler = spot('ss', new Set());
+    const dupes = spot('ss', caught('Vullaby'));
+    expect(dupes.score - filler.score).toBeCloseTo(1.2, 1); // 60% × 2 no longer taken off
+    expect(spot('s', caught('Vullaby')).score).toBe(spot('s', new Set()).score);
+  });
+  it('sorts SS above S everywhere', () => {
+    const [r] = rareTargets(game, [g('Dragonite', 's'), g('Tyranitar', 'ss')], new Set());
+    expect(r.name).toBe('Tyranitar');
+    expect(r.bonus).toBe(false);
+  });
+});
+
 describe('season bonus', () => {
   const g = (species: string, priority: string) => ({ species, priority });
   it('a one-season A beats a year-round A, but never an S', () => {

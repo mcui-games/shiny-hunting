@@ -12,7 +12,7 @@ import { useStore } from '../lib/store';
 import type { HuntKind } from '../lib/game';
 import { PRIORITIES, PRIORITY_LABEL, PRIORITY_SHORT, type GoalRow, type Species } from '../lib/types';
 
-const TIER_ORDER: Record<string, number> = { s: 0, a: 1, b: 2, c: 3 };
+const TIER_ORDER: Record<string, number> = { ss: -1, s: 0, a: 1, b: 2, c: 3 };
 const byTier = (a: GoalRow, b: GoalRow) => (TIER_ORDER[a.priority] ?? 2) - (TIER_ORDER[b.priority] ?? 2) || a.species.localeCompare(b.species);
 
 /** Goals you can't hunt in a 5x horde get their own rows under the tiers, ordered by tier. Eggs last. */
@@ -22,8 +22,8 @@ const SECTIONS: { kind: HuntKind; tier: string; label: string }[] = [
   { kind: 'egg', tier: 'egg', label: 'Eggs' },
 ];
 
-/** Which rows are open. Only S to start; kept while you move around the site, reset on reload. */
-const opened = new Set<string>(['s']);
+/** Which rows are open. SS and S to start; kept while you move around the site, reset on reload. */
+const opened = new Set<string>(['ss', 's']);
 const PEEK = 14;
 
 export function HomePage() {
