@@ -1,7 +1,7 @@
 import { lazy, Suspense } from 'react';
 import { Shell } from './components/Shell';
 
-// The habitat only downloads when you open the Shinies tab.
+// The route map only downloads when you open the Shinies tab.
 const ShiniesPage = lazy(() => import('./pages/ShiniesPage').then((m) => ({ default: m.ShiniesPage })));
 import { useRoute } from './lib/router';
 import { StoreProvider, useStore } from './lib/store';
