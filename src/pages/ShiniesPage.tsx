@@ -8,10 +8,11 @@ import { useStore } from '../lib/store';
 import type { Season } from '../lib/types';
 
 /**
- * Shinies: your kept shinies living in a small habitat that follows the in-game season and
- * time of day. Walkers roam the meadow, flyers drift in the sky, water types swim in the pond,
- * ghosts float. One animation loop moves them by writing transforms directly (no re-renders).
- * Loaded only when you open this tab.
+ * Shinies: your kept shinies living on a little Emerald-style route. Water types swim in the
+ * pond, ghosts float by the trees, rock / ground / steel types sit on the rocky patch, flyers
+ * hover, the rest roam the grass. Your newest catches walk the path as followers. The colours
+ * follow the in-game season and time of day. One animation loop moves everyone by writing
+ * transforms directly (no re-renders). Loaded only when you open this tab.
  */
 
 type Kind = 'ground' | 'cave' | 'sky' | 'water' | 'ghost';
@@ -24,16 +25,30 @@ interface Resident {
   encounters: number;
   caughtAt: string;
   location: string;
+  season: string;
+  follower: boolean;
 }
 
 interface Walker {
-  x: number; y: number; tx: number; ty: number;
+  x: number; y: number; tx: number; ty: number; zone: Rect;
   speed: number; pauseUntil: number; facing: 1 | -1; phase: number; moving: boolean;
 }
 
-// Zones as fractions of the scene. The pond is an ellipse in the meadow.
-const POND = { cx: 0.76, cy: 0.79, rx: 0.15, ry: 0.085 };
-const inPond = (x: number, y: number, pad = 1) => ((x - POND.cx) / (POND.rx * pad)) ** 2 + ((y - POND.cy) / (POND.ry * pad)) ** 2 <= 1;
+/** The map is 40 × 22 tiles of 32 px; everything below is in map pixels. */
+const W = 1280, H = 704;
+type Rect = [number, number, number, number]; // x0, y0, x1, y1 (where feet can stand)
+const ZONES: Record<Kind, Rect[]> = {
+  ground: [[440, 205, 1180, 372], [96, 275, 680, 372], [690, 390, 925, 560], [470, 600, 780, 690]],
+  cave: [[806, 606, 1066, 694], [890, 640, 1060, 694]],
+  water: [[1002, 452, 1178, 548]],
+  ghost: [[214, 440, 420, 660], [470, 604, 690, 690]],
+  sky: [[130, 190, 1150, 560]],
+};
+/** Followers walk back and forth along the path. */
+const ROUTE: [number, number][] = [[96, 322], [736, 322], [736, 664], [736, 322], [1184, 322], [736, 322], [736, 168], [736, 322]];
+const FOLLOWERS = 4, GAP = 78, LEAD_SPEED = 72;
+/** Height above the ground flyers and ghosts hover at. */
+const LIFT: Record<Kind, number> = { ground: 0, cave: 0, water: 0, sky: 64, ghost: 14 };
 
 /** mulberry32: small, well-mixed seeded random numbers (so similar ids don't land in the same spot). */
 function rng(seed: number) {
@@ -48,37 +63,16 @@ function rng(seed: number) {
 }
 /** FNV-1a. */
 const hash = (str: string) => { let h = 2166136261; for (const c of str) { h ^= c.charCodeAt(0); h = Math.imul(h, 16777619); } return h >>> 0; };
-/** True if walking straight from a to b would cross the pond. */
-const crossesPond = (ax: number, ay: number, bx: number, by: number) => {
-  for (let i = 0; i <= 8; i++) { const f = i / 8; if (inPond(ax + (bx - ax) * f, ay + (by - ay) * f, 1.18)) return true; }
-  return false;
-};
+const inRect = (z: Rect, r: () => number): [number, number] => [z[0] + r() * (z[2] - z[0]), z[1] + r() * (z[3] - z[1])];
 
-function pick(kind: Kind, r: () => number): [number, number] {
-  switch (kind) {
-    case 'sky': return [0.07 + r() * 0.86, 0.1 + r() * 0.22];
-    case 'ghost': return [0.06 + r() * 0.88, 0.34 + r() * 0.42];
-    case 'water': {
-      const a = r() * Math.PI * 2, d = Math.sqrt(r()) * 0.62;
-      return [POND.cx + Math.cos(a) * POND.rx * d, POND.cy + Math.sin(a) * POND.ry * d + 0.01];
-    }
-    case 'cave': return [0.05 + r() * 0.3, 0.62 + r() * 0.28];
-    default: {
-      for (let i = 0; i < 20; i++) {
-        const x = 0.22 + r() * 0.73, y = 0.6 + r() * 0.33;
-        if (!inPond(x, y, 1.25)) return [x, y];
-      }
-      return [0.3, 0.8];
-    }
-  }
-}
-
-/** Ghosts float, flyers fly, water types swim, rock / ground / steel types hang around the cave, the rest roam the meadow. */
+/** Ghosts float, water types swim (Gyarados too), flyers fly, rock / ground / steel types sit on the rocks, the rest roam. */
 const kindOf = (types: string[]): Kind =>
-  types.includes('Ghost') ? 'ghost' : types.includes('Flying') ? 'sky' : types.includes('Water') ? 'water'
+  types.includes('Ghost') ? 'ghost' : types.includes('Water') ? 'water' : types.includes('Flying') ? 'sky'
     : types.some((t) => t === 'Rock' || t === 'Ground' || t === 'Steel') ? 'cave' : 'ground';
 
-const SPEED: Record<Kind, [number, number]> = { ground: [0.022, 0.036], cave: [0.016, 0.026], sky: [0.03, 0.045], water: [0.012, 0.02], ghost: [0.01, 0.017] };
+const SPEED: Record<Kind, [number, number]> = { ground: [26, 44], cave: [18, 30], sky: [36, 54], water: [14, 24], ghost: [12, 20] };
+const MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
+const shortDate = (iso: string) => { const [, m, d] = iso.split('-').map(Number); return m && d ? `${MONTHS[m - 1]} ${d}` : ''; };
 
 export function ShiniesPage() {
   const d = useDerived()!;
@@ -89,119 +83,165 @@ export function ShiniesPage() {
     return () => clearInterval(t);
   }, []);
 
-  const residents = useMemo<Resident[]>(() => rows.caught
-    .filter((c) => c.status === 'kept')
-    .flatMap((c) => {
+  const residents = useMemo<Resident[]>(() => {
+    const kept = rows.caught.filter((c) => c.status === 'kept');
+    const newest = new Set([...kept].sort((a, b) => String(b.caught_at ?? '').localeCompare(String(a.caught_at ?? ''))).slice(0, FOLLOWERS).map((c) => c.id));
+    return kept.flatMap((c) => {
       const name = currentSpecies(c);
       const sp = d.game.byName.get(name);
       if (!sp) return [];
-      return [{ key: c.id, id: sp.id, name, kind: kindOf(sp.types), encounters: Number(c.encounters) || 0, caughtAt: String(c.caught_at ?? '').slice(0, 10), location: String(c.location ?? '') }];
-    }), [rows.caught, d.game]);
+      return [{
+        key: c.id, id: sp.id, name, kind: kindOf(sp.types), encounters: Number(c.encounters) || 0,
+        caughtAt: String(c.caught_at ?? '').slice(0, 10), location: String(c.location ?? ''), season: String(c.season ?? ''), follower: newest.has(c.id),
+      }];
+    });
+  }, [rows.caught, d.game]);
 
   return (
     <div className="stack" style={{ gap: 14 }}>
       <h1 className="h2">Shinies</h1>
       {residents.length === 0
         ? <div className="panel"><p className="muted" style={{ margin: 0 }}>Nobody lives here yet. Your first shiny moves in when you log it.</p></div>
-        : <Habitat residents={residents} season={now.season} period={now.period} />}
+        : <Route residents={residents} season={now.season} period={now.period} />}
     </div>
   );
 }
 
-function Habitat({ residents, season, period }: { residents: Resident[]; season: Season; period: Period }) {
-  const scene = useRef<HTMLDivElement>(null);
+function Route({ residents, season, period }: { residents: Resident[]; season: Season; period: Period }) {
+  const map = useRef<HTMLDivElement>(null);
+  const scroller = useRef<HTMLDivElement>(null);
   const nodes = useRef(new Map<string, HTMLDivElement>());
   const walkers = useRef(new Map<string, Walker>());
-  const size = useRef({ w: 1000, h: 600 });
+  const scale = useRef(1);
   const [hover, setHover] = useState<string | null>(null);
   const hoverRef = useRef<string | null>(null);
   hoverRef.current = hover;
-  const [sparkle, setSparkle] = useState<string | null>(null);
+  const newest = useMemo(() => [...residents].sort((a, b) => b.caughtAt.localeCompare(a.caughtAt))[0]?.key ?? null, [residents]);
+  const [selected, setSelected] = useState<string | null>(null);
+  const sel = residents.find((r) => r.key === (selected ?? newest)) ?? residents[0];
+  const [sparkle, setSparkle] = useState<{ key: string; n: number } | null>(null);
   const reduced = useMemo(() => typeof window !== 'undefined' && !!window.matchMedia?.('(prefers-reduced-motion: reduce)').matches, []);
-  const mobile = useMemo(() => typeof window !== 'undefined' && !!window.matchMedia?.('(max-width: 720px)').matches, []);
 
-  // Place everyone (stable per catch) the first time they appear, spread across their zone:
-  // each kind gets evenly spaced columns with a little jitter.
-  const columns = new Map<string, number>();
+  const followers = useMemo(() => residents.filter((r) => r.follower).sort((a, b) => b.caughtAt.localeCompare(a.caughtAt)).map((r) => r.key), [residents]);
+
+  // Place everyone else (stable per catch) the first time they appear, spread across their zone.
   const counts = new Map<Kind, number>();
-  for (const r of residents) { columns.set(r.key, counts.get(r.kind) ?? 0); counts.set(r.kind, (counts.get(r.kind) ?? 0) + 1); }
+  const index = new Map<string, number>();
+  for (const r of residents) { if (r.follower) continue; index.set(r.key, counts.get(r.kind) ?? 0); counts.set(r.kind, (counts.get(r.kind) ?? 0) + 1); }
   for (const r of residents) {
-    if (walkers.current.has(r.key)) continue;
+    if (r.follower || walkers.current.has(r.key)) continue;
     const rand = rng(hash(r.key));
-    let [x, y] = pick(r.kind, rand);
-    if (r.kind === 'ground' || r.kind === 'cave' || r.kind === 'sky' || r.kind === 'ghost') {
-      const n = counts.get(r.kind)!, i = columns.get(r.key)!;
-      const [lo, span] = r.kind === 'ground' ? [0.24, 0.7] : r.kind === 'cave' ? [0.05, 0.3] : [0.08, 0.84];
-      x = lo + span * ((i + 0.2 + rand() * 0.6) / n);
-      for (let k = 0; r.kind === 'ground' && inPond(x, y, 1.25) && k < 12; k++) y = 0.6 + rand() * 0.33;
-      if (r.kind === 'ground' && inPond(x, y, 1.25)) y = 0.62;
-    }
+    const zones = ZONES[r.kind];
+    const i = index.get(r.key)!, n = counts.get(r.kind)!;
+    const zone = zones[i % zones.length];
+    const perZone = Math.ceil(n / zones.length), col = Math.floor(i / zones.length);
+    const x = zone[0] + (zone[2] - zone[0]) * ((col + 0.2 + rand() * 0.6) / perZone);
+    const y = zone[1] + rand() * (zone[3] - zone[1]);
     const [lo, hi] = SPEED[r.kind];
-    walkers.current.set(r.key, { x, y, tx: x, ty: y, speed: (lo + rand() * (hi - lo)) * (mobile ? 0.8 : 1), pauseUntil: rand() * 3, facing: rand() < 0.5 ? 1 : -1, phase: rand() * 10, moving: false });
+    walkers.current.set(r.key, { x, y, tx: x, ty: y, zone, speed: lo + rand() * (hi - lo), pauseUntil: rand() * 3, facing: rand() < 0.5 ? 1 : -1, phase: rand() * 10, moving: false });
   }
 
+  // Start a phone-sized view in the middle of the map.
   useEffect(() => {
-    const el = scene.current;
+    const el = scroller.current;
+    if (el) el.scrollLeft = (el.scrollWidth - el.clientWidth) / 2;
+  }, []);
+
+  useEffect(() => {
+    const el = map.current;
     if (!el) return;
-    const measure = () => { size.current = { w: el.clientWidth, h: el.clientHeight }; };
+    const measure = () => { scale.current = el.clientWidth / W; };
     measure();
-    const ro = typeof ResizeObserver !== 'undefined' ? new ResizeObserver(measure) : null;
-    ro?.observe(el);
 
     const kinds = new Map(residents.map((r) => [r.key, r.kind]));
     const rand = rng(Date.now());
+
+    // The lead follower walks ROUTE; the others step where it was GAP, 2·GAP, … pixels ago.
+    const lead = { x: ROUTE[0][0], y: ROUTE[0][1], leg: 1, pauseUntil: 0, dist: 0 };
+    const trail: { x: number; y: number; d: number }[] = [{ x: lead.x, y: lead.y, d: 0 }];
+    const fpos = new Map<string, { x: number; y: number; facing: 1 | -1; moving: boolean }>();
+    const advance = (dt: number, t: number) => {
+      if (t < lead.pauseUntil) return false;
+      let left = LEAD_SPEED * dt;
+      while (left > 0) {
+        const [gx, gy] = ROUTE[lead.leg];
+        const dx = gx - lead.x, dy = gy - lead.y, dist = Math.hypot(dx, dy);
+        if (dist <= left) {
+          lead.x = gx; lead.y = gy; left -= dist; lead.dist += dist;
+          lead.leg = (lead.leg + 1) % ROUTE.length;
+          if (rand() < 0.35) { lead.pauseUntil = t + 0.8 + rand() * 1.6; break; }
+        } else {
+          lead.x += (dx / dist) * left; lead.y += (dy / dist) * left; lead.dist += left; left = 0;
+        }
+      }
+      trail.push({ x: lead.x, y: lead.y, d: lead.dist });
+      while (trail.length > 2 && trail[1].d < lead.dist - GAP * (FOLLOWERS + 1)) trail.shift();
+      return true;
+    };
+    const at = (d: number) => {
+      if (d <= trail[0].d) return trail[0];
+      for (let i = trail.length - 1; i > 0; i--) {
+        const a = trail[i - 1], b = trail[i];
+        if (a.d <= d) { const f = b.d === a.d ? 0 : (d - a.d) / (b.d - a.d); return { x: a.x + (b.x - a.x) * f, y: a.y + (b.y - a.y) * f }; }
+      }
+      return trail[0];
+    };
+    // Walk a little first so the line starts formed.
+    for (let i = 0; i < 240; i++) advance(1 / 30, 0);
+    const placeFollowers = (moving: boolean) => {
+      followers.forEach((key, i) => {
+        const p = at(lead.dist - i * GAP);
+        const prev = fpos.get(key);
+        const facing: 1 | -1 = prev && Math.abs(p.x - prev.x) > 0.01 ? (p.x > prev.x ? 1 : -1) : prev?.facing ?? -1;
+        fpos.set(key, { x: p.x, y: p.y, facing, moving });
+      });
+    };
+    placeFollowers(false);
+
     let raf = 0;
     let last = performance.now();
     const draw = (t: number) => {
-      const { w, h } = size.current;
-      for (const [key, wk] of walkers.current) {
+      const s = scale.current;
+      const put = (key: string, x: number, y: number, facing: 1 | -1, moving: boolean, phase: number) => {
         const node = nodes.current.get(key);
         const kind = kinds.get(key);
-        if (!node || !kind) continue;
+        if (!node || !kind) return;
         let bob = 0;
-        if (kind === 'ground' || kind === 'cave') bob = wk.moving ? Math.abs(Math.sin(t * 9 + wk.phase)) * 4 : Math.sin(t * 2 + wk.phase) * 0.8;
-        else if (kind === 'sky') bob = Math.sin(t * 1.6 + wk.phase) * 7;
-        else if (kind === 'ghost') bob = Math.sin(t * 1.1 + wk.phase) * 9;
-        else bob = Math.sin(t * 2.2 + wk.phase) * 1.5;
-        const depth = kind === 'ground' || kind === 'cave' || kind === 'water' ? 0.78 + (wk.y - 0.55) * 1.0 : kind === 'sky' ? 0.8 : 0.9;
-        const scale = depth * (mobile ? 0.66 : 1);
-        node.style.transform = `translate(${wk.x * w}px, ${wk.y * h - bob}px) translate(-50%, -100%) scale(${scale.toFixed(3)})`;
-        node.style.zIndex = String(kind === 'sky' ? 2000 + Math.round(wk.y * 1000) : Math.round(wk.y * 1000));
-        node.dataset.facing = wk.facing === 1 ? 'right' : 'left';
-        if (kind === 'ghost') node.style.opacity = (0.72 + Math.sin(t * 0.9 + wk.phase) * 0.14).toFixed(2);
-      }
+        if (kind === 'ground' || kind === 'cave' || fpos.has(key)) bob = moving ? Math.abs(Math.sin(t * 9 + phase)) * 3 : Math.sin(t * 2 + phase) * 0.6;
+        else if (kind === 'sky') bob = Math.sin(t * 1.6 + phase) * 6;
+        else if (kind === 'ghost') bob = Math.sin(t * 1.1 + phase) * 7;
+        else bob = Math.sin(t * 2.2 + phase) * 1.2;
+        const lift = fpos.has(key) ? 0 : LIFT[kind];
+        node.style.transform = `translate(${(x * s).toFixed(1)}px, ${((y - lift - bob) * s).toFixed(1)}px) translate(-50%, -100%) scale(${(s * 0.92).toFixed(3)})`;
+        node.style.zIndex = String((kind === 'sky' && !fpos.has(key) ? 2000 : 0) + Math.round(y));
+        node.dataset.facing = facing === 1 ? 'right' : 'left';
+        if (kind === 'ghost' && !fpos.has(key)) node.style.opacity = (0.74 + Math.sin(t * 0.9 + phase) * 0.14).toFixed(2);
+      };
+      for (const [key, wk] of walkers.current) put(key, wk.x, wk.y, wk.facing, wk.moving, wk.phase);
+      followers.forEach((key, i) => { const f = fpos.get(key); if (f) put(key, f.x, f.y, f.facing, f.moving, i * 1.7); });
     };
     const step = (ms: number) => {
       const t = ms / 1000;
       const dt = Math.min(0.05, (ms - last) / 1000);
       last = ms;
-      const { w } = size.current;
+      placeFollowers(advance(dt, t));
       for (const [key, wk] of walkers.current) {
         const kind = kinds.get(key);
         if (!kind) continue;
-        if (hoverRef.current === key) { wk.moving = false; continue; }
-        if (t < wk.pauseUntil) { wk.moving = false; continue; }
-        const dx = (wk.tx - wk.x) * w, dy = (wk.ty - wk.y) * size.current.h;
+        if (hoverRef.current === key || t < wk.pauseUntil) { wk.moving = false; continue; }
+        const dx = wk.tx - wk.x, dy = wk.ty - wk.y;
         const dist = Math.hypot(dx, dy);
-        const move = wk.speed * w * dt;
+        const move = wk.speed * dt;
         if (dist <= move || dist < 0.5) {
           wk.x = wk.tx; wk.y = wk.ty; wk.moving = false;
           wk.pauseUntil = t + 1.2 + rand() * (kind === 'ground' || kind === 'cave' ? 4.5 : 2.5);
-          // Short hops, not cross-map sprints: stay near where you are. Walkers go around the pond.
-          let tx = wk.x, ty = wk.y;
-          for (let k = 0; k < 10; k++) {
-            const [nx, ny] = pick(kind, rand);
-            const cx = wk.x + (nx - wk.x) * 0.4, cy = wk.y + (ny - wk.y) * 0.4;
-            if ((kind === 'ground' || kind === 'cave') && crossesPond(wk.x, wk.y, cx, cy)) continue;
-            if (kind === 'water' && !inPond(cx, cy, 0.7)) continue;
-            tx = cx; ty = cy; break;
-          }
-          wk.tx = tx; wk.ty = ty;
+          // Short hops within its own patch, not cross-map sprints.
+          const [nx, ny] = inRect(wk.zone, rand);
+          wk.tx = wk.x + (nx - wk.x) * 0.45; wk.ty = wk.y + (ny - wk.y) * 0.45;
         } else {
-          wk.x += (dx / dist) * move / w;
-          wk.y += (dy / dist) * move / size.current.h;
+          wk.x += (dx / dist) * move; wk.y += (dy / dist) * move;
           wk.moving = true;
-          if (Math.abs(dx) > 2) wk.facing = dx > 0 ? 1 : -1;
+          if (Math.abs(dx) > 1) wk.facing = dx > 0 ? 1 : -1;
         }
       }
       draw(t);
@@ -209,58 +249,67 @@ function Habitat({ residents, season, period }: { residents: Resident[]; season:
     };
     if (reduced) draw(0);
     else raf = requestAnimationFrame(step);
+    const ro = typeof ResizeObserver !== 'undefined' ? new ResizeObserver(() => { measure(); if (reduced) draw(0); }) : null;
+    ro?.observe(el);
     return () => { cancelAnimationFrame(raf); ro?.disconnect(); };
-  }, [residents, reduced, mobile]);
+  }, [residents, followers, reduced]);
 
   // Now and then someone sparkles, like in the game.
   useEffect(() => {
     if (reduced || residents.length === 0) return;
     let t: ReturnType<typeof setTimeout>;
+    let n = 0;
     const go = () => {
-      setSparkle(residents[Math.floor(Math.random() * residents.length)].key);
+      setSparkle({ key: residents[Math.floor(Math.random() * residents.length)].key, n: ++n });
       t = setTimeout(go, 2500 + Math.random() * 3000);
     };
     t = setTimeout(go, 1200);
     return () => clearTimeout(t);
   }, [residents, reduced]);
 
+  const pick = (r: Resident) => { setSelected(r.key); setSparkle({ key: r.key, n: Date.now() }); };
   const open = (r: Resident) => { window.location.hash = href.species(r.id); };
 
   return (
-    <div ref={scene} className={`habitat habitat--${season.toLowerCase()} habitat--${period.toLowerCase()}`} onPointerLeave={() => setHover(null)}>
-      <Scenery season={season} period={period} reduced={reduced} />
-      {residents.map((r) => (
-        <div
-          key={r.key}
-          ref={(n) => { if (n) nodes.current.set(r.key, n); else nodes.current.delete(r.key); }}
-          className={`resident resident--${r.kind}${hover === r.key ? ' is-hover' : ''}`}
-          onPointerEnter={(e) => { if (e.pointerType !== 'touch') setHover(r.key); }}
-          onPointerLeave={(e) => { if (e.pointerType !== 'touch') setHover((h) => (h === r.key ? null : h)); }}
-          onClick={(e) => {
-            // Touch: first tap says hi, second opens it.
-            if ((e.nativeEvent as PointerEvent).pointerType === 'touch' && hover !== r.key) { setHover(r.key); return; }
-            open(r);
-          }}
-          role="link"
-          tabIndex={0}
-          aria-label={`${r.name}, ${formatCount(r.encounters)} encounters`}
-          onKeyDown={(e) => { if (e.key === 'Enter') open(r); }}
-          onFocus={() => setHover(r.key)}
-          onBlur={() => setHover((h) => (h === r.key ? null : h))}
-        >
-          {(r.kind === 'ground' || r.kind === 'cave') && <span className="resident-shadow" />}
-          {r.kind === 'water' && <span className="resident-ripple" />}
-          <ResidentSprite id={r.id} name={r.name} />
-          {sparkle === r.key && <span key={Date.now()} className="resident-sparkle" aria-hidden="true"><i /><i /><i /></span>}
-          {hover === r.key && (
-            <span className="resident-plate">
-              <b>{r.name}</b>
-              <span>{formatCount(r.encounters)} enc.{r.caughtAt && ` · ${r.caughtAt}`}</span>
-              {r.location && <span className="muted">{r.location}</span>}
-            </span>
-          )}
+    <div className="route-wrap">
+      <div ref={scroller} className="route-scroll">
+        <div ref={map} className={`route route--${season.toLowerCase()} route--${period.toLowerCase()}`} onPointerLeave={() => setHover(null)}>
+          <RouteTiles />
+          <Particles season={season} period={period} reduced={reduced} />
+          {residents.map((r) => (
+            <div
+              key={r.key}
+              ref={(n) => { if (n) nodes.current.set(r.key, n); else nodes.current.delete(r.key); }}
+              className={`resident resident--${r.follower ? 'ground' : r.kind}${hover === r.key || sel?.key === r.key ? ' is-hover' : ''}`}
+              onPointerEnter={(e) => { if (e.pointerType !== 'touch') setHover(r.key); }}
+              onPointerLeave={(e) => { if (e.pointerType !== 'touch') setHover((h) => (h === r.key ? null : h)); }}
+              onClick={() => pick(r)}
+              onDoubleClick={() => open(r)}
+              role="button"
+              tabIndex={0}
+              aria-pressed={sel?.key === r.key}
+              aria-label={`${r.name}, ${formatCount(r.encounters)} encounters`}
+              onKeyDown={(e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); pick(r); } }}
+            >
+              {(r.follower || r.kind === 'ground' || r.kind === 'cave') && <span className="resident-shadow" />}
+              {!r.follower && r.kind === 'water' && <span className="resident-ripple" />}
+              {!r.follower && r.kind === 'sky' && <span className="resident-shadow resident-shadow--far" />}
+              <ResidentSprite id={r.id} name={r.name} />
+              {sparkle?.key === r.key && <span key={sparkle.n} className="resident-sparkle" aria-hidden="true"><i /><i /><i /></span>}
+            </div>
+          ))}
+          <div className="route-tint" aria-hidden="true" />
         </div>
-      ))}
+      </div>
+      {sel && (
+        <div className="route-box" aria-live="polite">
+          <div className="route-box-text">
+            <b>{sel.name.toUpperCase()} <span className="route-star">★</span></b>
+            <span>{[sel.location, sel.season, `${formatCount(sel.encounters)} encounters`, shortDate(sel.caughtAt)].filter(Boolean).join(' · ')}</span>
+          </div>
+          <a className="route-open" href={href.species(sel.id)}>Open</a>
+        </div>
+      )}
     </div>
   );
 }
@@ -272,58 +321,109 @@ function ResidentSprite({ id, name }: { id: number; name: string }) {
   return <img className="resident-img" src={urls[i]} alt={`Shiny ${name}`} draggable={false} onError={() => setI((n) => n + 1)} />;
 }
 
-/** Sky, sun or moon, hills, a forest treeline, a cliff with a cave, boulders, the pond and a few drifting particles. All shapes, no image files. */
-function Scenery({ season, period, reduced }: { season: Season; period: Period; reduced: boolean }) {
+/** Snow, petals, falling leaves or fireflies, by season and time. */
+function Particles({ season, period, reduced }: { season: Season; period: Period; reduced: boolean }) {
   const particles = useMemo(() => {
     const r = rng(hash(season + period));
     return Array.from({ length: 22 }, () => ({ left: r() * 100, top: r() * 100, delay: -r() * 14, dur: 9 + r() * 9, size: 3 + r() * 4, drift: (r() - 0.5) * 60 }));
   }, [season, period]);
-  const particle = period === 'Night' && season !== 'Winter' ? 'firefly' : season === 'Winter' ? 'snow' : season === 'Autumn' ? 'leaf' : season === 'Spring' ? 'petal' : period === 'Night' ? 'firefly' : null;
-  // Boulders and grass tufts: [x%, y%, size].
-  const rocks: [number, number, number][] = [[31, 71, 1], [47, 90, 0.8], [95, 68, 1.1], [60, 63, 0.7]];
-  const tufts: [number, number][] = [[27, 82], [38, 64], [52, 76], [66, 92], [90, 88], [57, 69], [44, 84], [97, 78]];
+  const particle = period === 'Night' && season !== 'Winter' ? 'firefly' : season === 'Winter' ? 'snow' : season === 'Autumn' ? 'leaf' : season === 'Spring' ? 'petal' : null;
+  if (reduced || !particle) return null;
   return (
-    <div className="scenery" aria-hidden="true">
-      <div className="sky" />
-      {period === 'Night' && <div className="stars" />}
-      <div className={period === 'Night' ? 'moon' : 'sun'} />
-      <svg className="hills hills--far" viewBox="0 0 1000 300" preserveAspectRatio="none">
-        <path d="M0 140 C 120 80 240 70 360 115 C 470 155 560 90 680 80 C 800 70 900 120 1000 100 L1000 300 L0 300 Z" />
-      </svg>
-      <svg className="forest" viewBox="0 0 1000 200" preserveAspectRatio="none">
-        <path className="forest-back" d="M0 70 Q20 30 40 60 Q55 20 75 55 Q92 25 110 58 Q130 18 150 52 Q170 28 190 60 Q210 22 232 55 Q250 30 270 62 Q292 20 315 56 Q335 32 352 60 Q372 24 395 55 Q415 30 435 62 Q458 18 480 56 Q500 34 520 60 Q542 22 565 55 Q585 30 605 62 Q628 20 650 56 Q670 30 690 60 Q712 24 735 55 Q755 32 775 62 Q798 20 820 56 Q840 30 860 60 Q882 22 905 55 Q925 30 945 62 Q968 24 1000 56 L1000 200 L0 200 Z" />
-        <path className="forest-front" d="M0 88 Q25 55 50 82 Q72 50 98 80 Q122 52 146 84 Q170 56 196 82 Q220 50 246 84 Q270 58 296 82 Q322 52 348 84 Q372 56 398 80 Q424 50 450 84 Q474 58 500 82 Q526 52 552 84 Q576 56 602 80 Q628 50 654 84 Q678 58 704 82 Q730 52 756 84 Q780 56 806 80 Q832 50 858 84 Q882 58 908 82 Q934 52 960 84 Q980 62 1000 80 L1000 200 L0 200 Z" />
-      </svg>
-      <svg className="hills hills--near" viewBox="0 0 1000 300" preserveAspectRatio="none">
-        <path d="M0 95 C 150 60 300 85 450 70 C 600 55 760 80 1000 62 L1000 300 L0 300 Z" />
-      </svg>
-      <svg className="cliff" viewBox="0 0 300 260" preserveAspectRatio="xMinYMax meet">
-        <path className="cliff-rock" d="M0 260 L0 40 Q20 10 60 22 Q90 0 130 30 Q170 20 196 60 Q230 70 240 120 Q270 150 262 200 Q290 230 300 260 Z" />
-        <path className="cliff-shade" d="M0 260 L0 120 Q40 110 80 140 Q130 120 170 160 Q220 170 262 200 Q290 230 300 260 Z" />
-        <path className="cave-mouth" d="M70 260 L70 200 Q72 150 120 146 Q168 150 172 200 L172 260 Z" />
-        <path className="cave-rim" d="M64 260 L64 198 Q66 140 120 138 Q176 140 178 198 L178 260" fill="none" />
-        {season === 'Winter' && <path className="cliff-snow" d="M0 46 Q20 16 60 28 Q90 6 130 36 Q170 26 196 64 Q178 62 160 52 Q130 46 110 52 Q80 40 50 50 Q20 54 0 62 Z" />}
-        {season !== 'Winter' && <path className="cliff-moss" d="M0 52 Q30 34 62 40 Q96 24 128 44 Q160 38 186 66 Q160 60 130 58 Q98 50 66 58 Q30 54 0 66 Z" />}
-      </svg>
-      {rocks.map(([x, y, k], i) => (
-        <svg key={`r${i}`} className="boulder" viewBox="0 0 60 36" style={{ left: `${x}%`, top: `${y}%`, '--s': k } as CSSProperties}>
-          <path d="M4 34 Q2 16 18 10 Q30 2 44 10 Q58 16 56 34 Z" className="boulder-rock" />
-          <path d="M14 14 Q24 8 34 12" className="boulder-hi" fill="none" />
-        </svg>
+    <div className="route-particles" aria-hidden="true">
+      {particles.map((p, i) => (
+        <span key={i} className={`particle particle--${particle}`} style={{ left: `${p.left}%`, top: particle === 'firefly' ? `${25 + p.top * 0.7}%` : '-4%', width: p.size, height: p.size, animationDelay: `${p.delay}s`, animationDuration: `${p.dur}s`, '--drift': `${p.drift}px` } as CSSProperties} />
       ))}
-      {season !== 'Winter' && tufts.map(([x, y], i) => (
-        <svg key={`t${i}`} className="tuft" viewBox="0 0 30 20" style={{ left: `${x}%`, top: `${y}%` }}>
-          <path d="M2 20 Q6 8 9 20 Q12 4 15 20 Q18 6 21 20 Q24 10 28 20 Z" />
-          {(season === 'Spring' || season === 'Summer') && i % 2 === 0 && <circle cx="15" cy="5" r="2.6" className="flower" />}
-        </svg>
-      ))}
-      <div className="pond" style={{ left: `${(POND.cx - POND.rx) * 100}%`, top: `${(POND.cy - POND.ry) * 100}%`, width: `${POND.rx * 200}%`, height: `${POND.ry * 200}%` }}>
-        <i /><i /><i />
-      </div>
-      {!reduced && particle && particles.map((p, i) => (
-        <span key={i} className={`particle particle--${particle}`} style={{ left: `${p.left}%`, top: particle === 'firefly' ? `${45 + p.top * 0.5}%` : '-4%', width: p.size, height: p.size, animationDelay: `${p.delay}s`, animationDuration: `${p.dur}s`, '--drift': `${p.drift}px` } as CSSProperties} />
-      ))}
-      <div className="tint" />
     </div>
+  );
+}
+
+// ---------- the map: original pixel tiles in the style of Pokémon Emerald ----------
+
+const TREE_ROWS: [number, number[]][] = [[12, [26, 38]], [20, [18, 32, 46]], [28, [14, 26, 38, 50]], [36, [18, 32, 46]], [44, [24, 40]]];
+const chev = (x: number, y: number) => {
+  const X = (v: number) => +(32 + (v - 32) * 1.18).toFixed(1), Y = (v: number) => +(30 + (v - 29) * 1.18).toFixed(1);
+  return `M${X(x - 7)} ${Y(y)}L${X(x)} ${Y(y + 5)}L${X(x + 7)} ${Y(y)}L${X(x + 5)} ${Y(y - 2)}L${X(x)} ${Y(y + 1)}L${X(x - 5)} ${Y(y - 2)}Z`;
+};
+const LEAF_DARK = TREE_ROWS.flatMap(([y, xs]) => xs.map((x) => chev(x, y + 3))).join('');
+const LEAF_MID = TREE_ROWS.slice(2).flatMap(([y, xs]) => xs.map((x) => chev(x, y))).join('');
+const LEAF_HI = TREE_ROWS.slice(0, 2).flatMap(([y, xs]) => xs.map((x) => chev(x, y))).join('');
+
+/** One SVG, drawn once: ground, clearings, forest, tall grass, flowers, a ledge, a pond, a sign and a rocky patch. */
+function RouteTiles() {
+  return (
+    <svg className="route-tiles" viewBox={`0 0 ${W} ${H}`} aria-hidden="true" shapeRendering="crispEdges">
+      <defs>
+        <pattern id="rt-grass" width="32" height="32" patternUnits="userSpaceOnUse">
+          <rect className="t-ground" width="32" height="32" />
+          <g className="t-dot"><rect x="5" y="5" width="2" height="2" /><rect x="21" y="11" width="2" height="2" /><rect x="11" y="21" width="2" height="2" /><rect x="27" y="27" width="2" height="2" /></g>
+        </pattern>
+        <pattern id="rt-path" width="32" height="32" patternUnits="userSpaceOnUse">
+          <rect className="t-path" width="32" height="32" />
+          <g className="t-path-dot"><rect x="5" y="5" width="2" height="2" /><rect x="21" y="13" width="2" height="2" /><rect x="13" y="23" width="2" height="2" /></g>
+        </pattern>
+        <pattern id="rt-dirt" width="32" height="32" patternUnits="userSpaceOnUse">
+          <rect className="t-dirt" width="32" height="32" />
+          <g className="t-dirt-dot"><rect x="6" y="7" width="3" height="2" /><rect x="20" y="19" width="3" height="2" /><rect x="12" y="27" width="2" height="2" /></g>
+        </pattern>
+        <pattern id="rt-tall" width="32" height="32" patternUnits="userSpaceOnUse">
+          <rect className="t-ground" width="32" height="32" />
+          <g className="t-tall-line" strokeWidth="1.5" strokeLinejoin="round">
+            <path className="t-tall" d="M16 28 L3 15 L9 13 L16 21 Z M16 28 L29 15 L23 13 L16 21 Z M12 28 L16 5 L20 28 Z" />
+            <path className="t-tall-dark" d="M9 29 L1 24 L8 22 L13 27 Z M23 29 L31 24 L24 22 L19 27 Z" />
+          </g>
+          <path className="t-tall-hi" d="M15 22 L16 9 L17 22 Z M8 16 L12 17 L14 21 Z M24 16 L20 17 L18 21 Z" />
+        </pattern>
+        <pattern id="rt-tree" width="64" height="64" patternUnits="userSpaceOnUse">
+          <rect className="t-ground" width="64" height="64" />
+          <ellipse className="t-tree-shadow" cx="32" cy="60" rx="26" ry="5" />
+          <rect className="t-trunk" x="27" y="53" width="10" height="9" /><rect className="t-trunk-hi" x="29" y="53" width="4" height="9" />
+          <circle className="t-tree-line" cx="32" cy="29" r="31.5" />
+          <circle className="t-tree" cx="32" cy="29" r="28.5" />
+          <path className="t-leaf-dark" d={LEAF_DARK} />
+          <path className="t-leaf" d={LEAF_MID} />
+          <path className="t-leaf-hi" d={LEAF_HI} />
+        </pattern>
+        <pattern id="rt-flowers" width="32" height="32" patternUnits="userSpaceOnUse">
+          <rect className="t-ground" width="32" height="32" />
+          <g className="t-flower-a"><rect x="6" y="4" width="4" height="4" /><rect x="2" y="8" width="4" height="4" /><rect x="10" y="8" width="4" height="4" /><rect x="6" y="12" width="4" height="4" /></g>
+          <g className="t-flower-b"><rect x="22" y="18" width="4" height="4" /><rect x="18" y="22" width="4" height="4" /><rect x="26" y="22" width="4" height="4" /><rect x="22" y="26" width="4" height="4" /></g>
+          <g className="t-flower-mid"><rect x="6" y="8" width="4" height="4" /><rect x="22" y="22" width="4" height="4" /></g>
+        </pattern>
+        <pattern id="rt-ledge" width="32" height="24" patternUnits="userSpaceOnUse">
+          <path className="t-ledge" d="M0 7 Q8 0 16 7 Q24 0 32 7 L32 18 Q24 24 16 18 Q8 24 0 18 Z" strokeWidth="2.5" />
+          <path className="t-ledge-hi" d="M4 9 Q8 5 12 9 M20 9 Q24 5 28 9" strokeWidth="2.5" fill="none" />
+        </pattern>
+        <pattern id="rt-water" width="32" height="32" patternUnits="userSpaceOnUse">
+          <rect className="t-water" width="32" height="32" />
+          <g className="t-ripple"><rect x="4" y="8" width="10" height="2" /><rect x="18" y="22" width="10" height="2" /></g>
+        </pattern>
+      </defs>
+      <rect width={W} height={H} fill="url(#rt-grass)" />
+      <rect x="704" y="96" width="64" height="608" fill="url(#rt-path)" />
+      <rect x="0" y="288" width={W} height="64" fill="url(#rt-path)" />
+      <rect x="576" y="128" width="320" height="64" fill="url(#rt-path)" />
+      <rect x="784" y="576" width="304" height="128" fill="url(#rt-dirt)" />
+      <rect width={W} height="128" fill="url(#rt-tree)" />
+      <rect x="0" y="128" width="64" height="128" fill="url(#rt-tree)" />
+      <rect x="1216" y="128" width="64" height="128" fill="url(#rt-tree)" />
+      <rect x="0" y="448" width="192" height="256" fill="url(#rt-tree)" />
+      <rect x="1088" y="576" width="192" height="128" fill="url(#rt-tree)" />
+      <rect x="160" y="128" width="256" height="128" fill="url(#rt-tall)" />
+      <rect x="448" y="416" width="224" height="160" fill="url(#rt-tall)" />
+      <rect x="1024" y="192" width="160" height="64" fill="url(#rt-tall)" />
+      <rect x="832" y="192" width="128" height="64" fill="url(#rt-flowers)" />
+      <rect x="64" y="384" width="384" height="24" fill="url(#rt-ledge)" />
+      <rect className="t-pond-edge" x="952" y="400" width="272" height="168" rx="20" />
+      <rect x="960" y="408" width="256" height="152" rx="16" fill="url(#rt-water)" />
+      <g className="t-sign"><rect x="576" y="228" width="40" height="28" className="t-sign-edge" /><rect x="580" y="232" width="32" height="20" className="t-sign-face" /><rect x="592" y="256" width="8" height="24" className="t-sign-edge" /></g>
+      {[[812, 600, 0.9], [1060, 612, 1.1], [944, 700, 0.85], [800, 690, 1], [1010, 596, 0.7]].map(([x, y, k], i) => (
+        <g key={i} transform={`translate(${x} ${y}) scale(${k})`}>
+          <path className="t-rock-line" d="M-20 6 Q-22 -14 -6 -18 Q8 -24 18 -12 Q26 -2 20 8 Z" />
+          <path className="t-rock" d="M-17 4 Q-18 -12 -5 -15 Q7 -20 15 -10 Q22 -2 17 5 Z" />
+          <path className="t-rock-hi" d="M-10 -9 Q-3 -14 5 -12" fill="none" strokeWidth="3" />
+        </g>
+      ))}
+    </svg>
   );
 }

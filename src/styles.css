@@ -611,55 +611,47 @@ input:-webkit-autofill, input:-webkit-autofill:hover, input:-webkit-autofill:foc
 @media (max-width: 1000px) { .plan { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
 @media (max-width: 600px) { .plan { grid-template-columns: minmax(0, 1fr); } }
 
-/* ---------- shinies habitat ---------- */
-.habitat {
-  --sky-top: #9FD6FF; --sky-bottom: #E6F5FF; --far: #A8D49A; --near: #79BE68; --trunk: #7A5A3C; --leaves: #4E9A4A; --pond: #6CB8E0; --pond-edge: #4F9CC6; --rock: #9A8C7C;
-  position: relative; height: clamp(440px, 58vw, 640px); border-radius: 20px; overflow: hidden; isolation: isolate;
-  border: 1px solid var(--line); box-shadow: 0 1px 0 rgba(0,0,0,.02), 0 12px 40px -24px rgba(20,40,30,.35); user-select: none; touch-action: manipulation;
+/* ---------- shinies: Emerald-style route ---------- */
+.route-wrap { display: flex; flex-direction: column; gap: 10px; }
+.route-scroll { overflow-x: auto; overflow-y: hidden; border-radius: 16px; border: 3px solid var(--ink); box-shadow: 0 12px 40px -24px rgba(20,40,30,.35); scrollbar-width: thin; }
+.route {
+  --ground: #80C8A0; --dot: #A2DAB8; --path: #A8DCBE; --path-dot: #C8ECD6; --dirt: #D8C090; --dirt-dot: #BFA270;
+  --tree-line: #2C5A30; --tree: #4C9442; --leaf-dark: #356E32; --leaf: #86C85A; --leaf-hi: #B4E07A; --tree-shadow: #5E9E80; --trunk: #6E4A5C; --trunk-hi: #94687E;
+  --tall: #4C984C; --tall-line: #24522C; --tall-dark: #3E8442; --tall-hi: #8CD070;
+  --flower-a: #E8504A; --flower-b: #F4F8F0; --flower-mid: #F8D848;
+  --water: #5A9CE6; --ripple: #90C4F4; --pond-edge: #3E70B6; --ledge: #9C6C72; --ledge-line: #6A4252; --ledge-hi: #C8A0A2;
+  --rock: #A89C94; --rock-line: #5E5450; --rock-hi: #D4CCC4; --sign: #C8A068; --sign-edge: #7A5236;
+  position: relative; width: 100%; min-width: 900px; aspect-ratio: 1280 / 704; overflow: hidden; isolation: isolate; user-select: none; touch-action: pan-x pan-y;
 }
-.habitat--spring { --sky-top: #B9E2FF; --sky-bottom: #F0F8FF; --far: #B6DBA6; --near: #8DCB78; --leaves: #6DB35C; }
-.habitat--summer { --sky-top: #7CCBFF; --sky-bottom: #DFF3FF; --far: #94CB80; --near: #63B04F; --leaves: #3F8E3A; }
-.habitat--autumn { --rock: #A08770; --sky-top: #F7C998; --sky-bottom: #FFF0DD; --far: #D8B272; --near: #C99A52; --leaves: #D8732F; --pond: #78AFCB; }
-.habitat--winter { --rock: #8D99A6; --sky-top: #C6D9EE; --sky-bottom: #F2F6FB; --far: #DCE7F1; --near: #F6F9FC; --leaves: #2F6B4F; --pond: #BFD9EA; --pond-edge: #9CC2DA; }
-.scenery, .scenery > * { position: absolute; pointer-events: none; }
-.scenery { inset: 0; }
-.sky { inset: 0; background: linear-gradient(var(--sky-top), var(--sky-bottom) 55%); }
-.sun { width: 74px; height: 74px; right: 9%; top: 8%; border-radius: 50%; background: radial-gradient(circle, #FFF6C9 0 45%, #FFE38A 46% 62%, rgba(255,227,138,0) 63%); filter: drop-shadow(0 0 22px rgba(255,214,110,.7)); }
-.habitat--morning .sun { top: 22%; right: 16%; }
-.moon { width: 52px; height: 52px; right: 10%; top: 9%; border-radius: 50%; background: radial-gradient(circle at 35% 35%, #FFFDF2, #E9E4CF 70%); box-shadow: 0 0 30px rgba(255,250,220,.5); }
-.stars { inset: 0 0 50% 0; background-image: radial-gradient(1.5px 1.5px at 12% 20%, #fff, transparent), radial-gradient(1px 1px at 28% 8%, #fff, transparent), radial-gradient(1.5px 1.5px at 44% 26%, #fff, transparent), radial-gradient(1px 1px at 61% 12%, #fff, transparent), radial-gradient(1.5px 1.5px at 73% 30%, #fff, transparent), radial-gradient(1px 1px at 86% 18%, #fff, transparent), radial-gradient(1px 1px at 35% 38%, #fff, transparent), radial-gradient(1.5px 1.5px at 6% 34%, #fff, transparent); opacity: .9; z-index: 1; }
-.hills { left: 0; width: 100%; }
-.hills--far { top: 34%; height: 40%; fill: var(--far); }
-.hills--near { top: 47%; height: 56%; fill: var(--near); }
-.forest { left: 0; width: 100%; top: 37%; height: 22%; }
-.forest-back { fill: color-mix(in srgb, var(--leaves) 70%, #1f3a2a); opacity: .55; }
-.forest-front { fill: color-mix(in srgb, var(--leaves) 85%, #1f3a2a); opacity: .85; }
-.habitat--winter .forest-back { fill: #6E8FA0; } .habitat--winter .forest-front { fill: #4F7184; }
-.cliff { left: 0; bottom: 22%; width: 30%; height: 44%; }
-.cliff-rock { fill: var(--rock); }
-.cliff-shade { fill: color-mix(in srgb, var(--rock) 78%, #000); opacity: .55; }
-.cave-mouth { fill: #1D1A1F; }
-.cave-rim { stroke: color-mix(in srgb, var(--rock) 70%, #000); stroke-width: 6; stroke-linecap: round; }
-.cliff-snow { fill: #fff; }
-.cliff-moss { fill: var(--near); opacity: .9; }
-.boulder { width: 60px; height: 36px; transform: translate(-50%, -100%) scale(var(--s)); transform-origin: 50% 100%; }
-.boulder-rock { fill: var(--rock); }
-.boulder-hi { stroke: rgba(255,255,255,.35); stroke-width: 2; stroke-linecap: round; }
-.habitat--winter .boulder-rock { fill: #A9B6C2; }
-.tuft { width: 30px; height: 20px; transform: translate(-50%, -100%); fill: color-mix(in srgb, var(--near) 70%, #1f3a1a); }
-.tuft .flower { fill: #FFE07A; }
-.habitat--spring .tuft .flower { fill: #FFB3CF; }
-.pond { border-radius: 50%; background: radial-gradient(ellipse at 45% 40%, color-mix(in srgb, var(--pond) 70%, #fff) 0%, var(--pond) 55%, var(--pond-edge) 100%); box-shadow: inset 0 -6px 14px rgba(0,40,80,.18), 0 0 0 5px color-mix(in srgb, var(--near) 70%, #6b5a3c); overflow: hidden; }
-.pond i { position: absolute; height: 2px; border-radius: 2px; background: rgba(255,255,255,.65); animation: shimmer 6s ease-in-out infinite; }
-.pond i:nth-child(1) { left: 22%; top: 32%; width: 22%; }
-.pond i:nth-child(2) { left: 55%; top: 55%; width: 16%; animation-delay: -2s; }
-.pond i:nth-child(3) { left: 32%; top: 72%; width: 12%; animation-delay: -4s; }
-.habitat--winter .pond i { background: rgba(255,255,255,.9); }
-@keyframes shimmer { 0%,100% { opacity: .2; transform: translateX(0); } 50% { opacity: .8; transform: translateX(8px); } }
-.tint { inset: 0; z-index: 3000; pointer-events: none; }
-.habitat--morning .tint { background: linear-gradient(rgba(255,190,140,.18), rgba(255,220,180,.06)); }
-.habitat--night .tint { background: linear-gradient(rgba(14,22,58,.42), rgba(24,34,78,.26)); mix-blend-mode: multiply; }
-.habitat--night .sky { background: linear-gradient(#1C2A55, #3B4C7E 60%); }
+.route--summer { --ground: #74C690; --dot: #98DCB0; --path: #A2DCB8; --tree: #3F8A3A; --leaf: #7CC04E; --leaf-hi: #A8DA6A; --tall: #449446; --flower-a: #F8C830; --flower-b: #F07090; }
+.route--autumn { --ground: #A6C890; --dot: #C2DAAA; --path: #C8DCB0; --path-dot: #DCEAC8; --tree-line: #6A3A1A; --tree: #C8782C; --leaf-dark: #A85A22; --leaf: #E8A040; --leaf-hi: #F8D070; --tree-shadow: #8AA878;
+  --tall: #8AA048; --tall-line: #4A5A24; --tall-dark: #74883A; --tall-hi: #C8D070; --flower-a: #E87830; --flower-b: #F8E0A0; }
+.route--winter { --ground: #E2ECF2; --dot: #FFFFFF; --path: #D0E0EA; --path-dot: #F2F8FC; --dirt: #D6D4D0; --dirt-dot: #BEBAB4; --tree-line: #2C4A4A; --tree: #4A7A6E; --leaf-dark: #3A6058; --leaf: #E6F0F4; --leaf-hi: #FFFFFF; --tree-shadow: #C4D4DE;
+  --tall: #7A9A90; --tall-line: #3A5650; --tall-dark: #688880; --tall-hi: #E6F0F4; --flower-a: #E2ECF2; --flower-b: #E2ECF2; --flower-mid: #E2ECF2;
+  --water: #A8CCE8; --ripple: #E8F4FC; --pond-edge: #7A9CC0; --ledge: #8A7E88; --ledge-line: #5A4E5A; --ledge-hi: #C8C0C8; --rock: #B6BEC6; --rock-hi: #F2F6FA; }
+.route-tiles { position: absolute; inset: 0; width: 100%; height: 100%; display: block; }
+.t-ground { fill: var(--ground); } .t-dot { fill: var(--dot); } .t-path { fill: var(--path); } .t-path-dot { fill: var(--path-dot); } .t-dirt { fill: var(--dirt); } .t-dirt-dot { fill: var(--dirt-dot); }
+.t-tree-line { fill: var(--tree-line); } .t-tree { fill: var(--tree); } .t-leaf-dark { fill: var(--leaf-dark); } .t-leaf { fill: var(--leaf); } .t-leaf-hi { fill: var(--leaf-hi); }
+.t-tree-shadow { fill: var(--tree-shadow); } .t-trunk { fill: var(--trunk); } .t-trunk-hi { fill: var(--trunk-hi); }
+.t-tall-line { stroke: var(--tall-line); } .t-tall { fill: var(--tall); } .t-tall-dark { fill: var(--tall-dark); } .t-tall-hi { fill: var(--tall-hi); }
+.t-flower-a { fill: var(--flower-a); } .t-flower-b { fill: var(--flower-b); } .t-flower-mid { fill: var(--flower-mid); }
+.t-water { fill: var(--water); } .t-ripple { fill: var(--ripple); } .t-pond-edge { fill: var(--pond-edge); }
+.t-ledge { fill: var(--ledge); stroke: var(--ledge-line); } .t-ledge-hi { stroke: var(--ledge-hi); }
+.t-rock { fill: var(--rock); } .t-rock-line { fill: var(--rock-line); } .t-rock-hi { stroke: var(--rock-hi); }
+.t-sign-face { fill: var(--sign); } .t-sign-edge { fill: var(--sign-edge); }
+.route-particles { position: absolute; inset: 0; overflow: hidden; pointer-events: none; z-index: 2500; }
+.route-particles .particle { position: absolute; }
+.route-tint { position: absolute; inset: 0; z-index: 3000; pointer-events: none; }
+.route--morning .route-tint { background: rgba(255,200,150,.14); }
+.route--night .route-tint { background: rgba(28,38,110,.4); mix-blend-mode: multiply; }
+.route-box { display: flex; align-items: center; gap: 16px; padding: 12px 14px 12px 20px; background: #FFFFFF; border: 4px solid #2D3E78; border-radius: 12px; box-shadow: inset 0 0 0 3px #A8B8F0, 0 4px 0 rgba(22,32,29,.18); font-family: 'Pixelify Sans', var(--mono); }
+.route-box-text { display: flex; flex-direction: column; gap: 4px; flex: 1; min-width: 0; }
+.route-box-text b { font-size: 20px; font-weight: 700; color: #1C2433; letter-spacing: .02em; }
+.route-box-text span { font-size: 16px; color: #3A4458; }
+.route-star { color: #C08A10; }
+.route-open { flex: none; display: inline-flex; align-items: center; height: 44px; padding: 0 18px; border: 3px solid #2D3E78; border-radius: 8px; background: #EEF2FF; color: #2D3E78; font: 700 15px 'Pixelify Sans', var(--mono); text-decoration: none; }
+.route-open:hover { background: #DDE5FF; }
+@media (max-width: 560px) { .route-box-text b { font-size: 17px; } .route-box-text span { font-size: 14px; } }
 
 .particle { border-radius: 50%; z-index: 2500; animation-name: fall; animation-timing-function: linear; animation-iteration-count: infinite; }
 .particle--snow { background: #fff; opacity: .9; }
@@ -674,7 +666,7 @@ input:-webkit-autofill, input:-webkit-autofill:hover, input:-webkit-autofill:foc
 .resident[data-facing='right'] .resident-img { transform: scaleX(-1); }
 .resident.is-hover .resident-img, .resident:focus-visible .resident-img { filter: drop-shadow(0 0 6px rgba(255,230,120,.95)) drop-shadow(0 0 2px #fff); }
 .resident-shadow { position: absolute; bottom: -3px; width: 60%; height: 9px; border-radius: 50%; background: rgba(30,50,20,.22); filter: blur(1px); }
-.habitat--winter .resident-shadow { background: rgba(60,80,110,.18); }
+.route--winter .resident-shadow { background: rgba(60,80,110,.18); }
 .resident-ripple { position: absolute; bottom: -4px; width: 90%; height: 12px; border-radius: 50%; border: 2px solid rgba(255,255,255,.65); animation: ripple 2.8s ease-out infinite; }
 .resident--water .resident-img { clip-path: inset(0 0 18% 0); }
 @keyframes ripple { from { transform: scale(.6); opacity: .9; } to { transform: scale(1.4); opacity: 0; } }
@@ -684,8 +676,5 @@ input:-webkit-autofill, input:-webkit-autofill:hover, input:-webkit-autofill:foc
 .resident-sparkle i:nth-child(2) { right: 10%; top: 28%; animation-delay: .15s; width: 10px; height: 10px; }
 .resident-sparkle i:nth-child(3) { left: 40%; top: -6%; animation-delay: .3s; width: 8px; height: 8px; }
 @keyframes twinkle { 0% { transform: scale(0) rotate(0); opacity: 0; } 40% { transform: scale(1.2) rotate(40deg); opacity: 1; } 100% { transform: scale(0) rotate(90deg); opacity: 0; } }
-.resident-plate { position: absolute; bottom: calc(100% + 6px); left: 50%; transform: translateX(-50%); display: flex; flex-direction: column; align-items: center; gap: 1px; white-space: nowrap; padding: 6px 10px; border-radius: 10px; background: rgba(255,255,255,.95); box-shadow: 0 6px 20px -8px rgba(0,0,0,.35); font-size: 12px; color: var(--ink); z-index: 1; }
-.resident-plate b { font-size: 13px; }
-.resident[data-facing='right'] .resident-plate { transform: translateX(-50%); }
-@media (prefers-reduced-motion: reduce) { .particle, .pond i, .resident-ripple { animation: none; } }
-@media (max-width: 720px) { .habitat { height: 560px; border-radius: 16px; } .resident-img { max-width: 90px; max-height: 90px; } }
+@media (prefers-reduced-motion: reduce) { .particle, .resident-ripple { animation: none; } }
+.resident-shadow--far { bottom: -70px; width: 40%; opacity: .55; }
