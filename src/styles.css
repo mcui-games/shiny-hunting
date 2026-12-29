@@ -621,7 +621,7 @@ input:-webkit-autofill, input:-webkit-autofill:hover, input:-webkit-autofill:foc
   --flower-a: #E8504A; --flower-b: #F4F8F0; --flower-mid: #F8D848;
   --water: #5A9CE6; --ripple: #90C4F4; --pond-edge: #3E70B6; --ledge: #9C6C72; --ledge-line: #6A4252; --ledge-hi: #C8A0A2;
   --rock: #A89C94; --rock-line: #5E5450; --rock-hi: #D4CCC4; --sign: #C8A068; --sign-edge: #7A5236;
-  position: relative; width: 100%; min-width: 900px; aspect-ratio: 1280 / 704; overflow: hidden; isolation: isolate; user-select: none; touch-action: pan-x pan-y;
+  position: relative; width: 100%; min-width: 1000px; aspect-ratio: 1536 / 896; overflow: hidden; isolation: isolate; user-select: none; touch-action: pan-x pan-y;
 }
 .route--summer { --ground: #74C690; --dot: #98DCB0; --path: #A2DCB8; --tree: #3F8A3A; --leaf: #7CC04E; --leaf-hi: #A8DA6A; --tall: #449446; --flower-a: #F8C830; --flower-b: #F07090; }
 .route--autumn { --ground: #A6C890; --dot: #C2DAAA; --path: #C8DCB0; --path-dot: #DCEAC8; --tree-line: #6A3A1A; --tree: #C8782C; --leaf-dark: #A85A22; --leaf: #E8A040; --leaf-hi: #F8D070; --tree-shadow: #8AA878;
@@ -639,6 +639,16 @@ input:-webkit-autofill, input:-webkit-autofill:hover, input:-webkit-autofill:foc
 .t-ledge { fill: var(--ledge); stroke: var(--ledge-line); } .t-ledge-hi { stroke: var(--ledge-hi); }
 .t-rock { fill: var(--rock); } .t-rock-line { fill: var(--rock-line); } .t-rock-hi { stroke: var(--rock-hi); }
 .t-sign-face { fill: var(--sign); } .t-sign-edge { fill: var(--sign-edge); }
+/* biomes keep their look all year */
+.t-snow { fill: #EAF2F8; } .t-snow-dot { fill: #FFFFFF; } .t-snow-shade { fill: #D2E0EA; } .t-snow-edge { fill: #A9C6DA; }
+.t-ice { fill: #B6DAF2; } .t-ice-streak { stroke: #E8F6FF; } .t-ice-edge { fill: #7FAED0; }
+.t-mound { fill: #FFFFFF; } .t-mound-shade { fill: #C6D8E6; }
+.t-crystal { fill: #D4EEFC; stroke: #6FA2C8; stroke-linejoin: round; }
+.t-stone { fill: #B4ACA2; } .t-stone-dark { fill: #8E867C; } .t-stone-hi { fill: #CEC8C0; } .t-stone-edge { fill: #7E766C; }
+.t-cave { fill: #24201E; } .t-cave-rim { fill: #6A625A; }
+.t-sand { fill: #E8D49A; } .t-sand-ripple { stroke: #D0B676; } .t-sand-dot { fill: #F6E8BE; } .t-sand-edge { fill: #C4A868; }
+.t-dune { fill: #DCC484; }
+.t-cactus { fill: #5E9C4A; stroke: #2E5A2A; stroke-linejoin: round; }
 .route-particles { position: absolute; inset: 0; overflow: hidden; pointer-events: none; z-index: 2500; }
 .route-particles .particle { position: absolute; }
 .route-tint { position: absolute; inset: 0; z-index: 3000; pointer-events: none; }
