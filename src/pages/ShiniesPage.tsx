@@ -8,14 +8,15 @@ import { useStore } from '../lib/store';
 import type { Season } from '../lib/types';
 
 /**
- * Shinies: your kept shinies living on a little Emerald-style route. Water types swim in the
- * pond, ghosts float by the trees, rock / ground / steel types sit on the rocky patch, flyers
- * hover, the rest roam the grass. Your newest catches walk the path as followers. The colours
- * follow the in-game season and time of day. One animation loop moves everyone by writing
- * transforms directly (no re-renders). Loaded only when you open this tab.
+ * Shinies: your kept shinies living on an Emerald-style route with four biomes: a lake, an icy
+ * field, a rocky hill and a desert, around a grassy meadow with a small grove. Each one hangs
+ * around its biome (water types stay in the lake), wandering a little outside it now and then
+ * and keeping some room from the others. Colours follow the in-game season and time of day.
+ * One animation loop moves everyone by writing transforms directly (no re-renders).
+ * Loaded only when you open this tab.
  */
 
-type Kind = 'ground' | 'cave' | 'sky' | 'water' | 'ghost';
+type Kind = 'water' | 'ice' | 'rock' | 'desert' | 'ghost' | 'sky' | 'grass';
 
 interface Resident {
   key: string;
@@ -26,29 +27,35 @@ interface Resident {
   caughtAt: string;
   location: string;
   season: string;
-  follower: boolean;
 }
 
 interface Walker {
-  x: number; y: number; tx: number; ty: number; zone: Rect;
+  x: number; y: number; tx: number; ty: number;
   speed: number; pauseUntil: number; facing: 1 | -1; phase: number; moving: boolean;
 }
 
-/** The map is 40 × 22 tiles of 32 px; everything below is in map pixels. */
-const W = 1280, H = 704;
-type Rect = [number, number, number, number]; // x0, y0, x1, y1 (where feet can stand)
-const ZONES: Record<Kind, Rect[]> = {
-  ground: [[440, 205, 1180, 372], [96, 275, 680, 372], [690, 390, 925, 560], [470, 600, 780, 690]],
-  cave: [[806, 606, 1066, 694], [890, 640, 1060, 694]],
-  water: [[1002, 452, 1178, 548]],
-  ghost: [[214, 440, 420, 660], [470, 604, 690, 690]],
-  sky: [[130, 190, 1150, 560]],
+/** The map is 48 × 28 tiles of 32 px; everything below is in map pixels. */
+const W = 1536, H = 896;
+type Rect = [number, number, number, number]; // x0, y0, x1, y1
+/** Where each kind likes to be (feet positions). */
+const HOME: Record<Kind, Rect> = {
+  ice: [110, 196, 470, 408],
+  rock: [1074, 204, 1430, 408],
+  desert: [112, 588, 528, 792],
+  water: [1028, 586, 1410, 780],
+  ghost: [548, 548, 744, 806],
+  grass: [500, 184, 1040, 506],
+  sky: [140, 190, 1400, 760],
 };
-/** Followers walk back and forth along the path. */
-const ROUTE: [number, number][] = [[96, 322], [736, 322], [736, 664], [736, 322], [1184, 322], [736, 322], [736, 168], [736, 322]];
-const FOLLOWERS = 4, GAP = 78, LEAD_SPEED = 72;
+/** How far past its home a resident may wander. */
+const ROAM = 110;
+/** Inside the trees. */
+const BOUNDS: Rect = [84, 156, 1452, 820];
+/** The lake: water types stay inside, everyone else stays out. */
+const LAKE: Rect = [992, 552, 1440, 808];
+const inRect = (x: number, y: number, r: Rect, pad = 0) => x >= r[0] - pad && x <= r[2] + pad && y >= r[1] - pad && y <= r[3] + pad;
 /** Height above the ground flyers and ghosts hover at. */
-const LIFT: Record<Kind, number> = { ground: 0, cave: 0, water: 0, sky: 64, ghost: 14 };
+const LIFT: Record<Kind, number> = { water: 0, ice: 0, rock: 0, desert: 0, grass: 0, sky: 70, ghost: 14 };
 
 /** mulberry32: small, well-mixed seeded random numbers (so similar ids don't land in the same spot). */
 function rng(seed: number) {
@@ -63,14 +70,39 @@ function rng(seed: number) {
 }
 /** FNV-1a. */
 const hash = (str: string) => { let h = 2166136261; for (const c of str) { h ^= c.charCodeAt(0); h = Math.imul(h, 16777619); } return h >>> 0; };
-const inRect = (z: Rect, r: () => number): [number, number] => [z[0] + r() * (z[2] - z[0]), z[1] + r() * (z[3] - z[1])];
 
-/** Ghosts float, water types swim (Gyarados too), flyers fly, rock / ground / steel types sit on the rocks, the rest roam. */
-const kindOf = (types: string[]): Kind =>
-  types.includes('Ghost') ? 'ghost' : types.includes('Water') ? 'water' : types.includes('Flying') ? 'sky'
-    : types.some((t) => t === 'Rock' || t === 'Ground' || t === 'Steel') ? 'cave' : 'ground';
+/** Ghosts by the grove, water types in the lake (Gyarados too), ice types on the ice, flyers in the air,
+ * rock and steel types on the rocky hill, ground and fire types in the desert, the rest in the meadow. */
+export const kindOf = (types: string[]): Kind =>
+  types.includes('Ghost') ? 'ghost' : types.includes('Water') ? 'water' : types.includes('Ice') ? 'ice'
+    : types.includes('Flying') ? 'sky' : types.some((t) => t === 'Rock' || t === 'Steel') ? 'rock'
+      : types.some((t) => t === 'Ground' || t === 'Fire') ? 'desert' : 'grass';
 
-const SPEED: Record<Kind, [number, number]> = { ground: [26, 44], cave: [18, 30], sky: [36, 54], water: [14, 24], ghost: [12, 20] };
+/** A random spot this kind may go to: its home, plus some room around it (except water, which stays in the lake). */
+function spot(kind: Kind, r: () => number, roam: boolean): [number, number] {
+  const h = HOME[kind];
+  const pad = kind === 'water' || !roam ? 0 : ROAM;
+  for (let i = 0; i < 12; i++) {
+    const x = Math.min(BOUNDS[2], Math.max(BOUNDS[0], h[0] - pad + r() * (h[2] - h[0] + pad * 2)));
+    const y = Math.min(BOUNDS[3], Math.max(BOUNDS[1], h[1] - pad + r() * (h[3] - h[1] + pad * 2)));
+    if (kind === 'water' ? inRect(x, y, LAKE, -30) : !inRect(x, y, LAKE, 18)) return [x, y];
+  }
+  return [(h[0] + h[2]) / 2, (h[1] + h[3]) / 2];
+}
+
+/** Of a few candidate spots, the one farthest from everyone else, so nobody piles up. */
+function roomiest(kind: Kind, r: () => number, roam: boolean, others: [number, number][]): [number, number] {
+  let best: [number, number] = spot(kind, r, roam), bestD = -1;
+  for (let i = 0; i < 8; i++) {
+    const p = i === 0 ? best : spot(kind, r, roam);
+    let d = Infinity;
+    for (const [ox, oy] of others) d = Math.min(d, Math.hypot(p[0] - ox, (p[1] - oy) * 1.4));
+    if (d > bestD) { bestD = d; best = p; }
+  }
+  return best;
+}
+
+const SPEED: Record<Kind, [number, number]> = { grass: [26, 44], desert: [22, 36], rock: [16, 28], ice: [22, 34], sky: [36, 54], water: [14, 24], ghost: [12, 20] };
 const MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
 const shortDate = (iso: string) => { const [, m, d] = iso.split('-').map(Number); return m && d ? `${MONTHS[m - 1]} ${d}` : ''; };
 
@@ -83,19 +115,17 @@ export function ShiniesPage() {
     return () => clearInterval(t);
   }, []);
 
-  const residents = useMemo<Resident[]>(() => {
-    const kept = rows.caught.filter((c) => c.status === 'kept');
-    const newest = new Set([...kept].sort((a, b) => String(b.caught_at ?? '').localeCompare(String(a.caught_at ?? ''))).slice(0, FOLLOWERS).map((c) => c.id));
-    return kept.flatMap((c) => {
+  const residents = useMemo<Resident[]>(() => rows.caught
+    .filter((c) => c.status === 'kept')
+    .flatMap((c) => {
       const name = currentSpecies(c);
       const sp = d.game.byName.get(name);
       if (!sp) return [];
       return [{
         key: c.id, id: sp.id, name, kind: kindOf(sp.types), encounters: Number(c.encounters) || 0,
-        caughtAt: String(c.caught_at ?? '').slice(0, 10), location: String(c.location ?? ''), season: String(c.season ?? ''), follower: newest.has(c.id),
+        caughtAt: String(c.caught_at ?? '').slice(0, 10), location: String(c.location ?? ''), season: String(c.season ?? ''),
       }];
-    });
-  }, [rows.caught, d.game]);
+    }), [rows.caught, d.game]);
 
   return (
     <div className="stack" style={{ gap: 14 }}>
@@ -122,23 +152,15 @@ function Route({ residents, season, period }: { residents: Resident[]; season: S
   const [sparkle, setSparkle] = useState<{ key: string; n: number } | null>(null);
   const reduced = useMemo(() => typeof window !== 'undefined' && !!window.matchMedia?.('(prefers-reduced-motion: reduce)').matches, []);
 
-  const followers = useMemo(() => residents.filter((r) => r.follower).sort((a, b) => b.caughtAt.localeCompare(a.caughtAt)).map((r) => r.key), [residents]);
-
-  // Place everyone else (stable per catch) the first time they appear, spread across their zone.
-  const counts = new Map<Kind, number>();
-  const index = new Map<string, number>();
-  for (const r of residents) { if (r.follower) continue; index.set(r.key, counts.get(r.kind) ?? 0); counts.set(r.kind, (counts.get(r.kind) ?? 0) + 1); }
+  // Place everyone (stable per catch) the first time they appear, with room between them.
+  const placed: [number, number][] = [...walkers.current.values()].map((w) => [w.x, w.y]);
   for (const r of residents) {
-    if (r.follower || walkers.current.has(r.key)) continue;
+    if (walkers.current.has(r.key)) continue;
     const rand = rng(hash(r.key));
-    const zones = ZONES[r.kind];
-    const i = index.get(r.key)!, n = counts.get(r.kind)!;
-    const zone = zones[i % zones.length];
-    const perZone = Math.ceil(n / zones.length), col = Math.floor(i / zones.length);
-    const x = zone[0] + (zone[2] - zone[0]) * ((col + 0.2 + rand() * 0.6) / perZone);
-    const y = zone[1] + rand() * (zone[3] - zone[1]);
+    const [x, y] = roomiest(r.kind, rand, false, placed);
+    placed.push([x, y]);
     const [lo, hi] = SPEED[r.kind];
-    walkers.current.set(r.key, { x, y, tx: x, ty: y, zone, speed: lo + rand() * (hi - lo), pauseUntil: rand() * 3, facing: rand() < 0.5 ? 1 : -1, phase: rand() * 10, moving: false });
+    walkers.current.set(r.key, { x, y, tx: x, ty: y, speed: lo + rand() * (hi - lo), pauseUntil: rand() * 3, facing: rand() < 0.5 ? 1 : -1, phase: rand() * 10, moving: false });
   }
 
   // Start a phone-sized view in the middle of the map.
@@ -152,79 +174,32 @@ function Route({ residents, season, period }: { residents: Resident[]; season: S
     if (!el) return;
     const measure = () => { scale.current = el.clientWidth / W; };
     measure();
-
     const kinds = new Map(residents.map((r) => [r.key, r.kind]));
     const rand = rng(Date.now());
-
-    // The lead follower walks ROUTE; the others step where it was GAP, 2·GAP, … pixels ago.
-    const lead = { x: ROUTE[0][0], y: ROUTE[0][1], leg: 1, pauseUntil: 0, dist: 0 };
-    const trail: { x: number; y: number; d: number }[] = [{ x: lead.x, y: lead.y, d: 0 }];
-    const fpos = new Map<string, { x: number; y: number; facing: 1 | -1; moving: boolean }>();
-    const advance = (dt: number, t: number) => {
-      if (t < lead.pauseUntil) return false;
-      let left = LEAD_SPEED * dt;
-      while (left > 0) {
-        const [gx, gy] = ROUTE[lead.leg];
-        const dx = gx - lead.x, dy = gy - lead.y, dist = Math.hypot(dx, dy);
-        if (dist <= left) {
-          lead.x = gx; lead.y = gy; left -= dist; lead.dist += dist;
-          lead.leg = (lead.leg + 1) % ROUTE.length;
-          if (rand() < 0.35) { lead.pauseUntil = t + 0.8 + rand() * 1.6; break; }
-        } else {
-          lead.x += (dx / dist) * left; lead.y += (dy / dist) * left; lead.dist += left; left = 0;
-        }
-      }
-      trail.push({ x: lead.x, y: lead.y, d: lead.dist });
-      while (trail.length > 2 && trail[1].d < lead.dist - GAP * (FOLLOWERS + 1)) trail.shift();
-      return true;
-    };
-    const at = (d: number) => {
-      if (d <= trail[0].d) return trail[0];
-      for (let i = trail.length - 1; i > 0; i--) {
-        const a = trail[i - 1], b = trail[i];
-        if (a.d <= d) { const f = b.d === a.d ? 0 : (d - a.d) / (b.d - a.d); return { x: a.x + (b.x - a.x) * f, y: a.y + (b.y - a.y) * f }; }
-      }
-      return trail[0];
-    };
-    // Walk a little first so the line starts formed.
-    for (let i = 0; i < 240; i++) advance(1 / 30, 0);
-    const placeFollowers = (moving: boolean) => {
-      followers.forEach((key, i) => {
-        const p = at(lead.dist - i * GAP);
-        const prev = fpos.get(key);
-        const facing: 1 | -1 = prev && Math.abs(p.x - prev.x) > 0.01 ? (p.x > prev.x ? 1 : -1) : prev?.facing ?? -1;
-        fpos.set(key, { x: p.x, y: p.y, facing, moving });
-      });
-    };
-    placeFollowers(false);
-
     let raf = 0;
     let last = performance.now();
+
     const draw = (t: number) => {
       const s = scale.current;
-      const put = (key: string, x: number, y: number, facing: 1 | -1, moving: boolean, phase: number) => {
+      for (const [key, wk] of walkers.current) {
         const node = nodes.current.get(key);
         const kind = kinds.get(key);
-        if (!node || !kind) return;
+        if (!node || !kind) continue;
         let bob = 0;
-        if (kind === 'ground' || kind === 'cave' || fpos.has(key)) bob = moving ? Math.abs(Math.sin(t * 9 + phase)) * 3 : Math.sin(t * 2 + phase) * 0.6;
-        else if (kind === 'sky') bob = Math.sin(t * 1.6 + phase) * 6;
-        else if (kind === 'ghost') bob = Math.sin(t * 1.1 + phase) * 7;
-        else bob = Math.sin(t * 2.2 + phase) * 1.2;
-        const lift = fpos.has(key) ? 0 : LIFT[kind];
-        node.style.transform = `translate(${(x * s).toFixed(1)}px, ${((y - lift - bob) * s).toFixed(1)}px) translate(-50%, -100%) scale(${(s * 0.92).toFixed(3)})`;
-        node.style.zIndex = String((kind === 'sky' && !fpos.has(key) ? 2000 : 0) + Math.round(y));
-        node.dataset.facing = facing === 1 ? 'right' : 'left';
-        if (kind === 'ghost' && !fpos.has(key)) node.style.opacity = (0.74 + Math.sin(t * 0.9 + phase) * 0.14).toFixed(2);
-      };
-      for (const [key, wk] of walkers.current) put(key, wk.x, wk.y, wk.facing, wk.moving, wk.phase);
-      followers.forEach((key, i) => { const f = fpos.get(key); if (f) put(key, f.x, f.y, f.facing, f.moving, i * 1.7); });
+        if (kind === 'sky') bob = Math.sin(t * 1.6 + wk.phase) * 6;
+        else if (kind === 'ghost') bob = Math.sin(t * 1.1 + wk.phase) * 7;
+        else if (kind === 'water') bob = Math.sin(t * 2.2 + wk.phase) * 1.2;
+        else bob = wk.moving ? Math.abs(Math.sin(t * 9 + wk.phase)) * 3 : Math.sin(t * 2 + wk.phase) * 0.6;
+        node.style.transform = `translate(${(wk.x * s).toFixed(1)}px, ${((wk.y - LIFT[kind] - bob) * s).toFixed(1)}px) translate(-50%, -100%) scale(${(s * 1.05).toFixed(3)})`;
+        node.style.zIndex = String((kind === 'sky' ? 2000 : 0) + Math.round(wk.y));
+        node.dataset.facing = wk.facing === 1 ? 'right' : 'left';
+        if (kind === 'ghost') node.style.opacity = (0.74 + Math.sin(t * 0.9 + wk.phase) * 0.14).toFixed(2);
+      }
     };
     const step = (ms: number) => {
       const t = ms / 1000;
       const dt = Math.min(0.05, (ms - last) / 1000);
       last = ms;
-      placeFollowers(advance(dt, t));
       for (const [key, wk] of walkers.current) {
         const kind = kinds.get(key);
         if (!kind) continue;
@@ -234,10 +209,13 @@ function Route({ residents, season, period }: { residents: Resident[]; season: S
         const move = wk.speed * dt;
         if (dist <= move || dist < 0.5) {
           wk.x = wk.tx; wk.y = wk.ty; wk.moving = false;
-          wk.pauseUntil = t + 1.2 + rand() * (kind === 'ground' || kind === 'cave' ? 4.5 : 2.5);
-          // Short hops within its own patch, not cross-map sprints.
-          const [nx, ny] = inRect(wk.zone, rand);
-          wk.tx = wk.x + (nx - wk.x) * 0.45; wk.ty = wk.y + (ny - wk.y) * 0.45;
+          wk.pauseUntil = t + 1.2 + rand() * (kind === 'water' || kind === 'ghost' || kind === 'sky' ? 2.5 : 4.5);
+          // Mostly short hops around home; now and then a stroll a little outside it. Away from the crowd.
+          const others: [number, number][] = [];
+          for (const [k, o] of walkers.current) if (k !== key) others.push([o.tx, o.ty]);
+          const [nx, ny] = roomiest(kind, rand, rand() < 0.3, others);
+          wk.tx = wk.x + (nx - wk.x) * 0.55; wk.ty = wk.y + (ny - wk.y) * 0.55;
+          if (kind !== 'water' && inRect(wk.tx, wk.ty, LAKE, 18)) { wk.tx = nx; wk.ty = ny; }
         } else {
           wk.x += (dx / dist) * move; wk.y += (dy / dist) * move;
           wk.moving = true;
@@ -252,7 +230,7 @@ function Route({ residents, season, period }: { residents: Resident[]; season: S
     const ro = typeof ResizeObserver !== 'undefined' ? new ResizeObserver(() => { measure(); if (reduced) draw(0); }) : null;
     ro?.observe(el);
     return () => { cancelAnimationFrame(raf); ro?.disconnect(); };
-  }, [residents, followers, reduced]);
+  }, [residents, reduced]);
 
   // Now and then someone sparkles, like in the game.
   useEffect(() => {
@@ -280,7 +258,7 @@ function Route({ residents, season, period }: { residents: Resident[]; season: S
             <div
               key={r.key}
               ref={(n) => { if (n) nodes.current.set(r.key, n); else nodes.current.delete(r.key); }}
-              className={`resident resident--${r.follower ? 'ground' : r.kind}${hover === r.key || sel?.key === r.key ? ' is-hover' : ''}`}
+              className={`resident resident--${r.kind}${hover === r.key || sel?.key === r.key ? ' is-hover' : ''}`}
               onPointerEnter={(e) => { if (e.pointerType !== 'touch') setHover(r.key); }}
               onPointerLeave={(e) => { if (e.pointerType !== 'touch') setHover((h) => (h === r.key ? null : h)); }}
               onClick={() => pick(r)}
@@ -291,9 +269,9 @@ function Route({ residents, season, period }: { residents: Resident[]; season: S
               aria-label={`${r.name}, ${formatCount(r.encounters)} encounters`}
               onKeyDown={(e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); pick(r); } }}
             >
-              {(r.follower || r.kind === 'ground' || r.kind === 'cave') && <span className="resident-shadow" />}
-              {!r.follower && r.kind === 'water' && <span className="resident-ripple" />}
-              {!r.follower && r.kind === 'sky' && <span className="resident-shadow resident-shadow--far" />}
+              {r.kind === 'water' ? <span className="resident-ripple" />
+                : r.kind === 'sky' ? <span className="resident-shadow resident-shadow--far" />
+                  : r.kind !== 'ghost' && <span className="resident-shadow" />}
               <ResidentSprite id={r.id} name={r.name} />
               {sparkle?.key === r.key && <span key={sparkle.n} className="resident-sparkle" aria-hidden="true"><i /><i /><i /></span>}
             </div>
@@ -325,7 +303,7 @@ function ResidentSprite({ id, name }: { id: number; name: string }) {
 function Particles({ season, period, reduced }: { season: Season; period: Period; reduced: boolean }) {
   const particles = useMemo(() => {
     const r = rng(hash(season + period));
-    return Array.from({ length: 22 }, () => ({ left: r() * 100, top: r() * 100, delay: -r() * 14, dur: 9 + r() * 9, size: 3 + r() * 4, drift: (r() - 0.5) * 60 }));
+    return Array.from({ length: 26 }, () => ({ left: r() * 100, top: r() * 100, delay: -r() * 14, dur: 9 + r() * 9, size: 3 + r() * 4, drift: (r() - 0.5) * 60 }));
   }, [season, period]);
   const particle = period === 'Night' && season !== 'Winter' ? 'firefly' : season === 'Winter' ? 'snow' : season === 'Autumn' ? 'leaf' : season === 'Spring' ? 'petal' : null;
   if (reduced || !particle) return null;
@@ -349,7 +327,13 @@ const LEAF_DARK = TREE_ROWS.flatMap(([y, xs]) => xs.map((x) => chev(x, y + 3))).
 const LEAF_MID = TREE_ROWS.slice(2).flatMap(([y, xs]) => xs.map((x) => chev(x, y))).join('');
 const LEAF_HI = TREE_ROWS.slice(0, 2).flatMap(([y, xs]) => xs.map((x) => chev(x, y))).join('');
 
-/** One SVG, drawn once: ground, clearings, forest, tall grass, flowers, a ledge, a pond, a sign and a rocky patch. */
+const ROCKS: [number, number, number][] = [[1110, 236, 1.3], [1390, 250, 1.1], [1180, 372, 1.5], [1330, 392, 1.2], [1250, 300, 0.9], [1420, 360, 0.8], [1090, 330, 0.8]];
+const DESERT_ROCKS: [number, number, number][] = [[176, 760, 0.9], [470, 612, 0.8]];
+const CACTI: [number, number, number][] = [[150, 640, 1], [500, 770, 1.15], [330, 600, 0.85], [420, 700, 0.75]];
+const MOUNDS: [number, number, number][] = [[140, 230, 1], [440, 380, 1.2], [150, 380, 0.8]];
+const CRYSTALS: [number, number, number][] = [[440, 220, 1], [120, 310, 0.8], [300, 396, 0.9]];
+
+/** One SVG, drawn once: forest, meadow, paths, an icy field, a rocky hill with a cave, a desert, a lake and a grove. */
 function RouteTiles() {
   return (
     <svg className="route-tiles" viewBox={`0 0 ${W} ${H}`} aria-hidden="true" shapeRendering="crispEdges">
@@ -362,9 +346,24 @@ function RouteTiles() {
           <rect className="t-path" width="32" height="32" />
           <g className="t-path-dot"><rect x="5" y="5" width="2" height="2" /><rect x="21" y="13" width="2" height="2" /><rect x="13" y="23" width="2" height="2" /></g>
         </pattern>
-        <pattern id="rt-dirt" width="32" height="32" patternUnits="userSpaceOnUse">
-          <rect className="t-dirt" width="32" height="32" />
-          <g className="t-dirt-dot"><rect x="6" y="7" width="3" height="2" /><rect x="20" y="19" width="3" height="2" /><rect x="12" y="27" width="2" height="2" /></g>
+        <pattern id="rt-snow" width="32" height="32" patternUnits="userSpaceOnUse">
+          <rect className="t-snow" width="32" height="32" />
+          <g className="t-snow-dot"><rect x="6" y="6" width="2" height="2" /><rect x="22" y="14" width="2" height="2" /><rect x="12" y="24" width="2" height="2" /></g>
+          <g className="t-snow-shade"><rect x="18" y="4" width="4" height="2" /><rect x="3" y="18" width="4" height="2" /><rect x="25" y="26" width="4" height="2" /></g>
+        </pattern>
+        <pattern id="rt-ice" width="32" height="32" patternUnits="userSpaceOnUse">
+          <rect className="t-ice" width="32" height="32" />
+          <path className="t-ice-streak" d="M3 26 L13 16 M17 31 L29 19 M20 8 L25 3" strokeWidth="2" />
+        </pattern>
+        <pattern id="rt-stone" width="32" height="32" patternUnits="userSpaceOnUse">
+          <rect className="t-stone" width="32" height="32" />
+          <g className="t-stone-dark"><rect x="4" y="10" width="6" height="2" /><rect x="20" y="22" width="7" height="2" /><rect x="14" y="2" width="2" height="4" /></g>
+          <g className="t-stone-hi"><rect x="4" y="8" width="6" height="2" /><rect x="20" y="20" width="7" height="2" /></g>
+        </pattern>
+        <pattern id="rt-sand" width="32" height="32" patternUnits="userSpaceOnUse">
+          <rect className="t-sand" width="32" height="32" />
+          <path className="t-sand-ripple" d="M2 10 Q8 6 14 10 M18 24 Q24 20 30 24" strokeWidth="2" fill="none" />
+          <g className="t-sand-dot"><rect x="24" y="6" width="2" height="2" /><rect x="8" y="22" width="2" height="2" /></g>
         </pattern>
         <pattern id="rt-tall" width="32" height="32" patternUnits="userSpaceOnUse">
           <rect className="t-ground" width="32" height="32" />
@@ -398,32 +397,56 @@ function RouteTiles() {
           <rect className="t-water" width="32" height="32" />
           <g className="t-ripple"><rect x="4" y="8" width="10" height="2" /><rect x="18" y="22" width="10" height="2" /></g>
         </pattern>
-      </defs>
-      <rect width={W} height={H} fill="url(#rt-grass)" />
-      <rect x="704" y="96" width="64" height="608" fill="url(#rt-path)" />
-      <rect x="0" y="288" width={W} height="64" fill="url(#rt-path)" />
-      <rect x="576" y="128" width="320" height="64" fill="url(#rt-path)" />
-      <rect x="784" y="576" width="304" height="128" fill="url(#rt-dirt)" />
-      <rect width={W} height="128" fill="url(#rt-tree)" />
-      <rect x="0" y="128" width="64" height="128" fill="url(#rt-tree)" />
-      <rect x="1216" y="128" width="64" height="128" fill="url(#rt-tree)" />
-      <rect x="0" y="448" width="192" height="256" fill="url(#rt-tree)" />
-      <rect x="1088" y="576" width="192" height="128" fill="url(#rt-tree)" />
-      <rect x="160" y="128" width="256" height="128" fill="url(#rt-tall)" />
-      <rect x="448" y="416" width="224" height="160" fill="url(#rt-tall)" />
-      <rect x="1024" y="192" width="160" height="64" fill="url(#rt-tall)" />
-      <rect x="832" y="192" width="128" height="64" fill="url(#rt-flowers)" />
-      <rect x="64" y="384" width="384" height="24" fill="url(#rt-ledge)" />
-      <rect className="t-pond-edge" x="952" y="400" width="272" height="168" rx="20" />
-      <rect x="960" y="408" width="256" height="152" rx="16" fill="url(#rt-water)" />
-      <g className="t-sign"><rect x="576" y="228" width="40" height="28" className="t-sign-edge" /><rect x="580" y="232" width="32" height="20" className="t-sign-face" /><rect x="592" y="256" width="8" height="24" className="t-sign-edge" /></g>
-      {[[812, 600, 0.9], [1060, 612, 1.1], [944, 700, 0.85], [800, 690, 1], [1010, 596, 0.7]].map(([x, y, k], i) => (
-        <g key={i} transform={`translate(${x} ${y}) scale(${k})`}>
+        <g id="rt-rock">
           <path className="t-rock-line" d="M-20 6 Q-22 -14 -6 -18 Q8 -24 18 -12 Q26 -2 20 8 Z" />
           <path className="t-rock" d="M-17 4 Q-18 -12 -5 -15 Q7 -20 15 -10 Q22 -2 17 5 Z" />
           <path className="t-rock-hi" d="M-10 -9 Q-3 -14 5 -12" fill="none" strokeWidth="3" />
         </g>
+      </defs>
+      <rect width={W} height={H} fill="url(#rt-grass)" />
+      {/* paths */}
+      <rect x="64" y="448" width="1408" height="64" fill="url(#rt-path)" />
+      <rect x="736" y="128" width="64" height="704" fill="url(#rt-path)" />
+      {/* meadow */}
+      <rect x="512" y="160" width="192" height="160" fill="url(#rt-tall)" />
+      <rect x="832" y="320" width="192" height="96" fill="url(#rt-tall)" />
+      <rect x="832" y="576" width="128" height="160" fill="url(#rt-tall)" />
+      <rect x="864" y="192" width="128" height="64" fill="url(#rt-flowers)" />
+      <rect x="544" y="736" width="160" height="64" fill="url(#rt-flowers)" />
+      <g className="t-sign"><rect x="676" y="388" width="40" height="28" className="t-sign-edge" /><rect x="680" y="392" width="32" height="20" className="t-sign-face" /><rect x="692" y="416" width="8" height="24" className="t-sign-edge" /></g>
+      {/* ice field */}
+      <rect className="t-snow-edge" x="88" y="148" width="408" height="284" rx="26" />
+      <rect x="96" y="156" width="392" height="268" rx="22" fill="url(#rt-snow)" />
+      <rect className="t-ice-edge" x="188" y="214" width="208" height="124" rx="22" />
+      <rect x="194" y="220" width="196" height="112" rx="18" fill="url(#rt-ice)" />
+      {MOUNDS.map(([x, y, k], i) => <g key={i} transform={`translate(${x} ${y}) scale(${k})`}><ellipse className="t-mound-shade" cx="0" cy="3" rx="26" ry="10" /><ellipse className="t-mound" cx="-2" cy="0" rx="24" ry="9" /></g>)}
+      {CRYSTALS.map(([x, y, k], i) => <path key={i} className="t-crystal" transform={`translate(${x} ${y}) scale(${k})`} d="M0 -26 L9 -8 L4 6 L-4 6 L-9 -8 Z M-12 6 L-14 -8 L-8 -4 Z M12 6 L14 -10 L8 -4 Z" strokeWidth="2" />)}
+      {/* rocky hill with a cave */}
+      <rect className="t-stone-edge" x="1040" y="148" width="408" height="284" rx="26" />
+      <rect x="1048" y="156" width="392" height="268" rx="22" fill="url(#rt-stone)" />
+      <path className="t-cave-rim" d="M1196 196 L1196 170 Q1244 128 1292 170 L1292 196 Z" />
+      <path className="t-cave" d="M1206 196 L1206 174 Q1244 140 1282 174 L1282 196 Z" />
+      {ROCKS.map(([x, y, k], i) => <use key={i} href="#rt-rock" transform={`translate(${x} ${y}) scale(${k})`} />)}
+      {/* desert */}
+      <rect className="t-sand-edge" x="88" y="560" width="472" height="256" rx="26" />
+      <rect x="96" y="568" width="456" height="240" rx="22" fill="url(#rt-sand)" />
+      <ellipse className="t-dune" cx="250" cy="700" rx="90" ry="22" /><ellipse className="t-dune" cx="430" cy="640" rx="60" ry="14" />
+      {CACTI.map(([x, y, k], i) => (
+        <g key={i} className="t-cactus" transform={`translate(${x} ${y}) scale(${k})`} strokeWidth="2.5">
+          <path d="M-5 4 L-5 -30 Q0 -36 5 -30 L5 4 Z M-5 -12 L-14 -12 L-14 -22 L-10 -22 L-10 -16 L-5 -16 Z M5 -6 L14 -6 L14 -18 L10 -18 L10 -10 L5 -10 Z" />
+        </g>
       ))}
+      {DESERT_ROCKS.map(([x, y, k], i) => <use key={i} href="#rt-rock" transform={`translate(${x} ${y}) scale(${k})`} />)}
+      <rect x="96" y="528" width="448" height="24" fill="url(#rt-ledge)" />
+      {/* lake */}
+      <rect className="t-pond-edge" x="984" y="544" width="464" height="272" rx="34" />
+      <rect x="992" y="552" width="448" height="256" rx="28" fill="url(#rt-water)" />
+      {/* forest and grove */}
+      <rect width={W} height="128" fill="url(#rt-tree)" />
+      <rect x="0" y="128" width="64" height={H - 128} fill="url(#rt-tree)" />
+      <rect x="1472" y="128" width="64" height={H - 128} fill="url(#rt-tree)" />
+      <rect x="64" y="832" width="1408" height="64" fill="url(#rt-tree)" />
+      <rect x="576" y="576" width="128" height="128" fill="url(#rt-tree)" />
     </svg>
   );
 }
