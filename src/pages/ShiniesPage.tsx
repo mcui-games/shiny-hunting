@@ -5,7 +5,7 @@ import { useDerived } from '../lib/derived';
 import { href } from '../lib/router';
 import { currentSpecies, formatCount } from '../lib/stats';
 import { useStore } from '../lib/store';
-import type { Season } from '../lib/types';
+import { GENDER_SYMBOL, type Season } from '../lib/types';
 
 /**
  * Shinies: your kept shinies living on an Emerald-style route with four biomes: a lake, an icy
@@ -27,6 +27,8 @@ interface Resident {
   caughtAt: string;
   location: string;
   season: string;
+  nickname: string;
+  gender: string;
 }
 
 interface Walker {
@@ -124,6 +126,7 @@ export function ShiniesPage() {
       return [{
         key: c.id, id: sp.id, name, kind: kindOf(sp.types), encounters: Number(c.encounters) || 0,
         caughtAt: String(c.caught_at ?? '').slice(0, 10), location: String(c.location ?? ''), season: String(c.season ?? ''),
+        nickname: String(c.nickname ?? ''), gender: String(c.gender ?? ''),
       }];
     }), [rows.caught, d.game]);
 
@@ -266,7 +269,7 @@ function Route({ residents, season, period }: { residents: Resident[]; season: S
               role="button"
               tabIndex={0}
               aria-pressed={sel?.key === r.key}
-              aria-label={`${r.name}, ${formatCount(r.encounters)} encounters`}
+              aria-label={`${r.nickname ? `${r.nickname} the ` : ''}${r.name}, ${formatCount(r.encounters)} encounters`}
               onKeyDown={(e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); pick(r); } }}
             >
               {r.kind === 'water' ? <span className="resident-ripple" />
@@ -282,7 +285,7 @@ function Route({ residents, season, period }: { residents: Resident[]; season: S
       {sel && (
         <div className="route-box" aria-live="polite">
           <div className="route-box-text">
-            <b>{sel.name.toUpperCase()} <span className="route-star">★</span></b>
+            <b>{(sel.nickname || sel.name).toUpperCase()}{GENDER_SYMBOL[sel.gender] ? <span className={`gender gender--${sel.gender}`}> {GENDER_SYMBOL[sel.gender]}</span> : null} <span className="route-star">★</span>{sel.nickname && <span className="route-species"> {sel.name}</span>}</b>
             <span>{[sel.location, sel.season, `${formatCount(sel.encounters)} encounters`, shortDate(sel.caughtAt)].filter(Boolean).join(' · ')}</span>
           </div>
           <a className="route-open" href={href.species(sel.id)}>Open</a>

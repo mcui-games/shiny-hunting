@@ -7,7 +7,7 @@ import { useDerived } from '../lib/derived';
 import { suggestedNote } from '../lib/notes';
 import { go, href } from '../lib/router';
 import { useStore } from '../lib/store';
-import { CATCH_COLUMNS, CATCH_STATUSES, DEFAULT_ODDS, METHODS, NATURES, ODDS_LABEL, SEASONS, type CatchRow } from '../lib/types';
+import { CATCH_COLUMNS, CATCH_STATUSES, GENDERS, GENDER_LABEL, METHODS, NATURES, SEASONS, type CatchRow } from '../lib/types';
 
 const blank = (): CatchRow => Object.fromEntries(CATCH_COLUMNS.map((c) => [c, ''])) as CatchRow;
 const nowLocal = () => {
@@ -54,7 +54,7 @@ export function CatchEditPage({ id, species }: { id?: string; species?: string }
     const when = parseDateTime(row.caught_at.replace('T', ' '));
     if (!when) er.caught_at = 'When did you catch it?';
     else out.caught_at = when;
-    for (const k of ['encounters', 'odds'] as const) {
+    for (const k of ['encounters'] as const) {
       if (row[k] && parseCount(row[k]) === null) er[k] = 'Whole number, like 21201.';
       else if (row[k]) out[k] = String(parseCount(row[k]));
     }
@@ -150,6 +150,17 @@ export function CatchEditPage({ id, species }: { id?: string; species?: string }
             </>
           )}
           <div className="field">
+            <label htmlFor="f-nick">Nickname</label>
+            <input id="f-nick" maxLength={LIMITS.shortText} className="input" value={row.nickname} onChange={set('nickname')} />
+          </div>
+          <div className="field">
+            <label htmlFor="f-gender">Gender</label>
+            <select id="f-gender" className="select" value={row.gender} onChange={set('gender')}>
+              <option value="">Not entered</option>
+              {GENDERS.map((g) => <option key={g} value={g}>{GENDER_LABEL[g]}</option>)}
+            </select>
+          </div>
+          <div className="field">
             <label htmlFor="f-nature">Nature</label>
             <select id="f-nature" className="select" value={row.nature} onChange={set('nature')}>
               <option value="">Not entered</option>
@@ -157,27 +168,17 @@ export function CatchEditPage({ id, species }: { id?: string; species?: string }
             </select>
           </div>
           <div className="field">
+            <label htmlFor="f-ability">Ability</label>
+            <input id="f-ability" maxLength={LIMITS.shortText} className="input" value={row.ability} onChange={set('ability')} />
+          </div>
+          <div className="field">
             <label htmlFor="f-ivs">IVs</label>
-            <input id="f-ivs" maxLength={LIMITS.shortText} className="input mono" placeholder="31/31/x/31/x/31" value={row.ivs} onChange={set('ivs')} />
-          </div>
-          <div className="field">
-            <label htmlFor="f-ball">Ball</label>
-            <input id="f-ball" maxLength={LIMITS.shortText} className="input" value={row.ball} onChange={set('ball')} />
-          </div>
-          <div className="field">
-            <label htmlFor="f-form">Form</label>
-            <input id="f-form" maxLength={LIMITS.shortText} className="input" placeholder="Only for Unown, Deerling, etc." value={row.form} onChange={set('form')} />
+            <input id="f-ivs" maxLength={LIMITS.shortText} className="input mono" placeholder="HP/Atk/Def/SpA/SpD/Spe" value={row.ivs} onChange={set('ivs')} />
           </div>
           <div className="field">
             <label htmlFor="f-value">Value</label>
             <input id="f-value" maxLength={30} className="input mono" placeholder="e.g. 2.5M" value={row.value} onChange={set('value')} {...inv('value')} />
             {err('value')}
-          </div>
-          <div className="field">
-            <label htmlFor="f-odds">Odds (1 in …)</label>
-            <input id="f-odds" maxLength={LIMITS.shortText} className="input mono" inputMode="numeric" placeholder={String(DEFAULT_ODDS)} value={row.odds} onChange={set('odds')} {...inv('odds')} />
-            <span className="field-hint">Leave blank for {ODDS_LABEL}.</span>
-            {err('odds')}
           </div>
           <div className="field" style={{ gridColumn: '1 / -1' }}>
             <label htmlFor="f-note">Good for</label>

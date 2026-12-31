@@ -254,8 +254,8 @@ describe('luck math', () => {
     expect(s.luck).toBeCloseTo(1, 10);
   });
 
-  it('uses each row’s own odds', () => {
-    const s = summarize([make({ encounters: '10000', odds: '10000' }), make({ encounters: '27000' })]);
+  it('uses your current odds for every catch', () => {
+    const s = summarize([make({ encounters: '27000' }), make({ encounters: '27000' })]);
     expect(s.expected).toBeCloseTo(2, 10);
   });
 

@@ -106,10 +106,14 @@ export const METHODS = [
 export const NON_HUNT_METHODS = ['traded', 'bought'];
 
 export const CATCH_COLUMNS = [
-  'id', 'species', 'form', 'current_form', 'evolved_on', 'caught_at', 'encounters', 'method',
-  'location', 'season', 'nature', 'ivs', 'ball', 'odds', 'status', 'sold_on',
+  'id', 'species', 'nickname', 'current_form', 'evolved_on', 'caught_at', 'encounters', 'method',
+  'location', 'season', 'gender', 'nature', 'ability', 'ivs', 'status', 'sold_on',
   'value', 'screenshot', 'note',
 ] as const;
+
+export const GENDERS = ['male', 'female', 'genderless'] as const;
+export const GENDER_LABEL: Record<string, string> = { male: '♂ Male', female: '♀ Female', genderless: 'Genderless' };
+export const GENDER_SYMBOL: Record<string, string> = { male: '♂', female: '♀', genderless: '' };
 
 /** Screenshot file names live in public/screenshots/. Only plain names like "s001-aron.webp". */
 export const SCREENSHOT_NAME = /^[a-z0-9][a-z0-9-]{0,60}\.(webp|png|jpe?g)$/;
@@ -147,7 +151,6 @@ export const NATURES = [
 
 /**
  * Your current odds: PokeMMO's 1/30,000 base with donator status, which you always run.
- * Rows can override with their own `odds` value.
  */
 export const DEFAULT_ODDS = 27000;
 export const ODDS_LABEL = '1 in 27,000 with donator status';

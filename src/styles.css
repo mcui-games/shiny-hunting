@@ -688,3 +688,7 @@ input:-webkit-autofill, input:-webkit-autofill:hover, input:-webkit-autofill:foc
 @keyframes twinkle { 0% { transform: scale(0) rotate(0); opacity: 0; } 40% { transform: scale(1.2) rotate(40deg); opacity: 1; } 100% { transform: scale(0) rotate(90deg); opacity: 0; } }
 @media (prefers-reduced-motion: reduce) { .particle, .resident-ripple { animation: none; } }
 .resident-shadow--far { bottom: -70px; width: 40%; opacity: .55; }
+
+.gender--male { color: #2F6FD6; } .gender--female { color: #D6457E; }
+.log-nick { font-weight: 500; color: var(--muted, #55615C); font-size: .92em; }
+.route-species { font-weight: 500; font-size: 15px; color: #5A6478; }

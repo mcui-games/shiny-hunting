@@ -43,7 +43,7 @@ export function cleanText(raw: unknown, max: number, multiline = false): { text:
 // ---------- tracker.json ----------
 // All of your data lives in one file: { version, caught: [...], goals: [...], notes: [...], worth: {...} }.
 // `worth` is an object ({"pokemon": 5000000, "cosmetics": 1200000}); internally it's rows like the rest.
-// Blank fields are left out, encounters and odds are numbers. Everything read from it goes
+// Blank fields are left out, encounters and values are numbers. Everything read from it goes
 // through the normalizers below, exactly like edits made on the site.
 
 export const FORMAT_VERSION = 1;
@@ -125,7 +125,8 @@ export function parseTracker(text: string): RawTracker {
   return out;
 }
 
-const NUMBER_FIELDS = new Set(['encounters', 'odds', 'value']);
+const NUMBER_FIELDS = new Set(['encounters', 'value']);
+const GENDER_ALIASES: Record<string, string> = { male: 'male', m: 'male', '♂': 'male', female: 'female', f: 'female', '♀': 'female', genderless: 'genderless', none: 'genderless', '-': 'genderless' };
 
 /** Blank fields left out; counts written as numbers. */
 function compact(row: Record<string, string>, cols: readonly string[]) {
@@ -310,11 +311,6 @@ export function normalizeCatches(input: Record<string, unknown>[], resolve: Reso
       if (n === null) { issues.push(`Entry ${line}: value "${row.value}" isn't an amount like 2500000 or 2.5M. Cleared it.`); row.value = ''; }
       else row.value = String(n);
     }
-    if (row.odds) {
-      const n = parseCount(row.odds);
-      if (n === null || n < LIMITS.minOdds) { issues.push(`Entry ${line}: odds "${row.odds}" should be a number like 27000. Using the default.`); row.odds = ''; }
-      else row.odds = String(n);
-    }
 
     // Old sheet used "Sold? Yes/No"; map that onto status.
     const st = row.status.toLowerCase();
@@ -335,6 +331,11 @@ export function normalizeCatches(input: Record<string, unknown>[], resolve: Reso
       const s = SEASONS.find((x) => x.toLowerCase() === row.season.toLowerCase());
       if (!s) { issues.push(`Entry ${line}: season "${row.season}" isn't Spring, Summer, Autumn or Winter. Cleared it.`); row.season = ''; }
       else row.season = s;
+    }
+    if (row.gender) {
+      const g = GENDER_ALIASES[row.gender.trim().toLowerCase()];
+      if (!g) { issues.push(`Entry ${line}: gender "${row.gender}" should be male, female or genderless. Cleared it.`); row.gender = ''; }
+      else row.gender = g;
     }
     if (row.nature) {
       const n = NATURES.find((x) => x.toLowerCase() === row.nature.toLowerCase());

@@ -72,9 +72,16 @@ describe('numbers and dates', () => {
     expect(parseCount('1e9')).toBeNull();
   });
 
-  it('rejects odds below 2 so luck can never divide by zero', () => {
-    const r = normalizeCatches([{ species: 'Aron', caught_at: '2026-09-23', odds: '0' }, { species: 'Aron', caught_at: '2026-09-24', odds: '1' }], resolve);
-    expect(r.rows.map((x) => x.odds)).toEqual(['', '']);
+  it('drops the old odds, ball and form fields so luck always uses your real odds', () => {
+    const r = normalizeCatches([{ species: 'Aron', caught_at: '2026-09-23', odds: '0', ball: 'Ultra', form: 'x' }], resolve);
+    expect(Object.keys(r.rows[0])).not.toContain('odds');
+    expect(Object.keys(r.rows[0])).not.toContain('ball');
+    expect(Object.keys(r.rows[0])).not.toContain('form');
+  });
+
+  it('reads gender as male, female or genderless', () => {
+    const r = normalizeCatches(['M', '♀', 'Genderless', 'robot'].map((gender, i) => ({ species: 'Aron', caught_at: `2026-09-2${i}`, gender })), resolve);
+    expect(r.rows.map((x) => x.gender)).toEqual(['male', 'female', 'genderless', '']);
   });
 
   it.each(['2026-02-30', '2026-02-29', '1999-01-01', '2101-01-01', '10/17/26, 13:14 PM', '2026-10-17 24:00'])('rejects %s', (s) =>
