@@ -1,7 +1,8 @@
 import { parseCount } from './data';
 import { DEFAULT_ODDS, NON_HUNT_METHODS, type CatchRow } from './types';
 
-export const oddsOf = (c: CatchRow) => parseCount(c.odds) ?? DEFAULT_ODDS;
+/** Every catch is at your current odds. */
+export const oddsOf = (_c?: CatchRow) => DEFAULT_ODDS;
 
 /** Did you encounter this shiny yourself? Traded or bought ones don't count toward luck. */
 export const countsForLuck = (c: CatchRow) => !NON_HUNT_METHODS.includes(c.method) && parseCount(c.encounters) !== null;

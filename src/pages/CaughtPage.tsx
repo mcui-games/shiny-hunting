@@ -7,7 +7,7 @@ import { suggestedNote } from '../lib/notes';
 import { href } from '../lib/router';
 import { chronological, currentSpecies, formatCount } from '../lib/stats';
 import { useStore } from '../lib/store';
-import { SCREENSHOT_NAME, type CatchRow } from '../lib/types';
+import { SCREENSHOT_NAME, type CatchRow, GENDER_LABEL, GENDER_SYMBOL } from '../lib/types';
 
 const SHOTS = `${import.meta.env.BASE_URL}screenshots/`;
 
@@ -64,7 +64,7 @@ function LogItem({ c, open, onToggle }: { c: CatchRow; open: boolean; onToggle: 
       <button type="button" className="log-row" aria-expanded={open} aria-controls={detailId} onClick={onToggle}>
         <span className="log-tile">{sp ? <Sprite id={sp.id} name={now} shiny size={48} /> : null}</span>
         <span className="log-name">
-          <span className="log-title"><span>{now}</span>{c.status !== 'kept' && catchStatusPill(c.status)}</span>
+          <span className="log-title"><span>{now}{c.gender && GENDER_SYMBOL[c.gender] ? <span className={`gender gender--${c.gender}`} aria-label={c.gender}> {GENDER_SYMBOL[c.gender]}</span> : null}</span>{c.nickname && <span className="log-nick">“{c.nickname}”</span>}{c.status !== 'kept' && catchStatusPill(c.status)}</span>
           {now !== c.species && <span className="small muted">caught as {c.species}</span>}
         </span>
         <span className="log-when">{when.date}{when.time ? ` · ${when.time}` : ''}</span>
@@ -85,7 +85,11 @@ function LogDetail({ id, c }: { id: string; c: CatchRow }) {
     ['Method', c.method ? c.method.replace(/^./, (m) => m.toUpperCase()) : ''],
     ['Location', c.location],
     ['Season', c.season],
+    ['Nickname', c.nickname],
+    ['Gender', GENDER_LABEL[c.gender] ?? ''],
     ['Nature', c.nature],
+    ['Ability', c.ability],
+    ['IVs', c.ivs],
     ['Encounters', c.encounters ? formatCount(Number(c.encounters)) : ''],
     ['Shiny #', String(d.shinyNumber.get(c.id) ?? '')],
   ];

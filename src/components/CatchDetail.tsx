@@ -1,7 +1,7 @@
 import { parseCount } from '../lib/data';
 import { href } from '../lib/router';
 import { countsForLuck, formatCount, oddsOf } from '../lib/stats';
-import { DEFAULT_ODDS, type CatchRow } from '../lib/types';
+import { GENDER_LABEL, type CatchRow } from '../lib/types';
 import { formatWhen, STATUS_LABEL } from './ui';
 
 const NATURE_EFFECT: Record<string, string> = {
@@ -50,12 +50,12 @@ export function CatchFacts({ c }: { c: CatchRow }) {
       {c.status !== 'kept' && <Fact label="Status" value={STATUS_LABEL[c.status]} sub={c.sold_on ? formatWhen(c.sold_on).date : null} />}
       {c.method ? <Fact label="Method" value={c.method.replace(/^./, (m) => m.toUpperCase())} /> : <EmptyFact label="Method" id={c.id} />}
       {c.location ? <Fact label="Location" value={c.location} sub={c.season || null} /> : <EmptyFact label="Location" id={c.id} />}
+      {c.nickname && <Fact label="Nickname" value={c.nickname} />}
+      {c.gender && <Fact label="Gender" value={GENDER_LABEL[c.gender] ?? c.gender} />}
       {c.nature && <Fact label="Nature" value={c.nature} sub={NATURE_EFFECT[c.nature] ?? null} />}
-      {c.ivs && <Fact label="IVs" value={c.ivs} />}
-      {c.ball && <Fact label="Ball" value={c.ball} />}
-      {c.form && <Fact label="Form" value={c.form} />}
+      {c.ability && <Fact label="Ability" value={c.ability} />}
+      {c.ivs && <Fact label="IVs" value={c.ivs} sub="HP / Atk / Def / SpA / SpD / Spe" mono />}
       {c.current_form && <Fact label="Evolved" value={`Into ${c.current_form}`} sub={c.evolved_on ? formatWhen(c.evolved_on).date : null} />}
-      {odds !== DEFAULT_ODDS && <Fact label="Odds" value={`1 in ${formatCount(odds)}`} />}
     </div>
   );
 }

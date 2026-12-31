@@ -104,9 +104,9 @@ describe('malformed tracker.json', () => {
   });
 
   it('skips entries that are not objects and clears nested values', () => {
-    const raw = parseTracker('{"caught":[5,"x",null,["a"],{"species":"Aron","caught_at":"2026-09-23","location":{"a":1},"ball":[1],"odds":true}]}');
+    const raw = parseTracker('{"caught":[5,"x",null,["a"],{"species":"Aron","caught_at":"2026-09-23","location":{"a":1},"nature":[1],"ivs":true}]}');
     expect(raw.caught).toHaveLength(1);
-    expect(raw.caught[0]).toMatchObject({ species: 'Aron', location: '', ball: '', odds: '' });
+    expect(raw.caught[0]).toMatchObject({ species: 'Aron', location: '', nature: '', ivs: '' });
     expect(raw.issues.filter((i) => /isn't an object/.test(i))).toHaveLength(4);
     expect(raw.issues.filter((i) => /unexpected value/.test(i))).toHaveLength(3);
   });
@@ -124,12 +124,12 @@ describe('malformed tracker.json', () => {
 describe('normalizeCatches', () => {
   it('flags unknown names and bad numbers instead of dropping rows', () => {
     const { rows, issues } = normalizeCatches([
-      { species: 'Litwik', encounters: 'lots', odds: 'cheap', caught_at: '2026-10-14 04:37', status: 'kept' },
+      { species: 'Litwik', encounters: 'lots', gender: 'robot', caught_at: '2026-10-14 04:37', status: 'kept' },
     ], resolve);
     expect(rows).toHaveLength(1);
     expect(issues.join(' ')).toMatch(/Litwik/);
     expect(issues.join(' ')).toMatch(/encounters/);
-    expect(issues.join(' ')).toMatch(/odds/);
+    expect(issues.join(' ')).toMatch(/gender/);
   });
 
   it('keeps unique ids, replaces duplicates, and clears a current form equal to species', () => {
