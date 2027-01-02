@@ -548,3 +548,102 @@ export function bestFiveShare(game: Game, id: number): number {
   return best;
 }
 export const isRareSpecies = (game: Game, id: number) => { const b = bestFiveShare(game, id); return b > 0 && b <= RARE_MAX; };
+
+// ---------- special hunts: goals you can't get from a 5x horde ----------
+
+export interface SpecialSpot {
+  area: string;
+  region: string;
+  /** "Super Rod", "3x horde", "Super Rod · special tile". */
+  method: string;
+  /** Best rate or horde share this season; null when the data gives none (special tiles). */
+  share: number | null;
+  times: string[];
+  /** The earlier stage you'd actually find there, if not the goal itself. */
+  via: string[];
+  /** Other open goals you'd find in the same place. */
+  with: { name: string; id: number; priority: string; share: number }[];
+}
+
+export interface SpecialHunt {
+  name: string;
+  id: number;
+  priority: string;
+  kind: 'fishing' | '3x';
+  /** Best spot in the chosen season, or null if there's none that season. */
+  spot: SpecialSpot | null;
+}
+
+/** Tiers worth a slow special hunt. */
+export const SPECIAL_TIERS = ['ss', 's'];
+const ROD = /Rod|Fishing/;
+
+/**
+ * SS and S goals you can only hunt by fishing or in 3x hordes, each with its best spot in a season
+ * and the other goals you'd meet there.
+ */
+export function specialHunts(game: Game, goals: PlanGoal[], caught: ReadonlySet<number>, season: Season): SpecialHunt[] {
+  const open = goals.filter((g) => {
+    const sp = game.byName.get(g.species);
+    return sp && !caught.has(sp.family);
+  });
+  const line = (name: string) => {
+    const sp = game.byName.get(name)!;
+    return game.family(sp.id).filter((f) => game.canBecome(f.id, sp.id));
+  };
+  const out: SpecialHunt[] = [];
+  for (const g of open) {
+    if (!SPECIAL_TIERS.includes(g.priority)) continue;
+    const sp = game.byName.get(g.species)!;
+    const kind = game.huntKind(sp);
+    if (kind !== 'fishing' && kind !== '3x') continue;
+    const members = line(sp.name);
+    let spot: SpecialSpot | null = null;
+
+    if (kind === 'fishing') {
+      let best: { f: typeof sp; area: string; region: string; type: string; share: number; times: string[] } | null = null;
+      for (const f of members) {
+        for (const s of f.singles) {
+          if (!ROD.test(s.type) || !s.seasons.includes(season)) continue;
+          const share = Math.max(...s.rates);
+          const times = TIMES.filter((_, i) => s.rates[i] === share);
+          if (!best || share > best.share || (share === best.share && times.length > best.times.length)) best = { f, area: s.area, region: s.region, type: s.type, share, times: [...times] };
+        }
+      }
+      if (best) {
+        const b = best;
+        const others: SpecialSpot['with'] = [];
+        for (const o of open) {
+          if (o.species === g.species) continue;
+          let share = 0;
+          for (const f of line(o.species)) for (const s of f.singles) {
+            if (s.region === b.region && s.area === b.area && s.type === b.type && s.seasons.includes(season)) share = Math.max(share, ...s.rates);
+          }
+          if (share > 0) others.push({ name: o.species, id: game.byName.get(o.species)!.id, priority: o.priority, share });
+        }
+        spot = { area: b.area, region: b.region, method: b.type, share: b.share, times: b.times, via: b.f.id === sp.id ? [] : [b.f.name], with: others.sort((x, y) => y.share - x.share) };
+      } else {
+        for (const f of members) {
+          const r = f.rare.find((x) => ROD.test(x.type) && (!x.seasons.length || x.seasons.includes(season)));
+          if (r) { spot = { area: r.area, region: r.region, method: `${r.type} · special tile`, share: null, times: [], via: f.id === sp.id ? [] : [f.name], with: [] }; break; }
+        }
+      }
+    } else {
+      const three = members.flatMap((f) => hordeSpots(f, season).filter((s) => s.row.size === 3).map((s) => ({ s, f })))
+        .sort((a, b) => b.s.best - a.s.best || b.s.bestTimes.length - a.s.bestTimes.length);
+      if (three.length) {
+        const { s, f } = three[0];
+        const same = (r: HordeRow) => r.region === s.row.region && r.area === s.row.area && r.type === s.row.type && r.size === 3;
+        const others: SpecialSpot['with'] = [];
+        for (const o of open) {
+          if (o.species === g.species) continue;
+          const share = Math.max(0, ...line(o.species).flatMap((m) => hordeSpots(m, season).filter((x) => same(x.row)).map((x) => x.best)));
+          if (share > 0) others.push({ name: o.species, id: game.byName.get(o.species)!.id, priority: o.priority, share });
+        }
+        spot = { area: s.row.area, region: s.row.region, method: '3x horde', share: s.best, times: s.bestTimes, via: f.id === sp.id ? [] : [f.name], with: others.sort((x, y) => y.share - x.share) };
+      }
+    }
+    out.push({ name: sp.name, id: sp.id, priority: g.priority, kind, spot });
+  }
+  return out.sort((a, b) => ORDER[a.priority] - ORDER[b.priority] || (b.spot?.share ?? -1) - (a.spot?.share ?? -1) || a.name.localeCompare(b.name));
+}
