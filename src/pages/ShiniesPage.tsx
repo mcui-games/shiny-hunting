@@ -158,9 +158,11 @@ function Region({ residents, season, period }: { residents: Resident[]; season: 
   const [hover, setHover] = useState<string | null>(null);
   const hoverRef = useRef<string | null>(null);
   hoverRef.current = hover;
-  const newest = useMemo(() => [...residents].sort((a, b) => b.caughtAt.localeCompare(a.caughtAt))[0]?.key ?? null, [residents]);
-  const [selected, setSelected] = useState<string | null>(null);
-  const sel = residents.find((r) => r.key === (selected ?? newest)) ?? residents[0];
+  /** Which way the hover box opens, picked when it opens so it stays on the map. */
+  const [tipAt, setTipAt] = useState<{ x: 'left' | 'mid' | 'right'; y: 'above' | 'below' }>({ x: 'mid', y: 'above' });
+  const lastPointer = useRef<string>('mouse');
+  /** Whether this shiny's box was already open when the finger went down (focus opens it too). */
+  const wasOpen = useRef(false);
   const [sparkle, setSparkle] = useState<{ key: string; n: number } | null>(null);
   const reduced = useMemo(() => typeof window !== 'undefined' && !!window.matchMedia?.('(prefers-reduced-motion: reduce)').matches, []);
 
@@ -193,16 +195,12 @@ function Region({ residents, season, period }: { residents: Resident[]; season: 
   const fitted = zoom === 'fit' && fit < 1;
   const scale = fitted ? fit : 1;
 
-  // In close-up, open on the house, or on whoever Find asked for.
-  const focusOn = useRef<string | null>(null);
+  // In close-up, open on the house.
   useLayoutEffect(() => {
     const el = scroller.current;
     if (!el || fitted) return;
-    const wk = focusOn.current ? walkers.current.get(focusOn.current) : null;
-    focusOn.current = null;
-    const [x, y] = wk ? [wk.x, wk.y] : START;
-    el.scrollLeft = x - el.clientWidth / 2;
-    el.scrollTop = y - el.clientHeight / 2;
+    el.scrollLeft = START[0] - el.clientWidth / 2;
+    el.scrollTop = START[1] - el.clientHeight / 2;
   }, [fitted]);
 
   // Drag the map with the mouse (touch scrolls natively).
@@ -253,7 +251,8 @@ function Region({ residents, season, period }: { residents: Resident[]; season: 
         // Drawn in front of whatever stands behind them; flyers above everything, ghosts drift over the grove.
         node.style.zIndex = String((kind === 'sky' ? 2000 : kind === 'ghost' ? 60 : 0) + Math.round(wk.y));
         node.dataset.facing = wk.facing === 1 ? 'right' : 'left';
-        if (kind === 'ghost') node.style.opacity = (0.74 + Math.sin(t * 0.9 + wk.phase) * 0.14).toFixed(2);
+        // Ghosts fade in and out (the sprite only, so their hover box stays solid).
+        if (kind === 'ghost') node.style.setProperty('--ghost', (0.74 + Math.sin(t * 0.9 + wk.phase) * 0.14).toFixed(2));
       }
     };
     const step = (ms: number) => {
@@ -305,17 +304,20 @@ function Region({ residents, season, period }: { residents: Resident[]; season: 
     return () => clearTimeout(t);
   }, [residents, reduced]);
 
-  const pick = (r: Resident) => { setSelected(r.key); setSparkle({ key: r.key, n: Date.now() }); };
+  /** Show someone's hover box, opening it toward the middle of the map so it never gets cut off. */
+  const tip = (r: Resident) => {
+    const wk = walkers.current.get(r.key);
+    if (wk) {
+      const room = 190 / scale; // about half the box's width, in map pixels
+      setTipAt({ x: wk.x < room ? 'left' : wk.x > W - room ? 'right' : 'mid', y: wk.y - LIFT[r.kind] < 150 ? 'below' : 'above' });
+    }
+    setHover(r.key);
+  };
   const open = (r: Resident) => { window.location.hash = href.species(r.id); };
   /** Scroll a resident into view (for the keyboard); on the whole map everyone is already in view. */
   const show = (r: Resident) => {
     const el = scroller.current, wk = walkers.current.get(r.key);
     if (!fitted && el && wk) el.scrollTo({ left: wk.x - el.clientWidth / 2, top: wk.y - el.clientHeight / 2, behavior: reduced ? 'auto' : 'smooth' });
-  };
-  /** Find: zoom in on them (from the whole map) or scroll to them. */
-  const find = (r: Resident) => {
-    pick(r);
-    if (fitted) { focusOn.current = r.key; setZoom('close'); } else show(r);
   };
 
   return (
@@ -326,7 +328,8 @@ function Region({ residents, season, period }: { residents: Resident[]; season: 
         onPointerDown={onDown} onPointerMove={onMove} onPointerUp={onUp} onPointerCancel={onUp}>
         <div className="region-sizer" style={{ width: W * scale, height: H * scale }}>
         <div className={`route region route--${season.toLowerCase()} route--${period.toLowerCase()}`}
-          style={{ width: W, height: H, transform: fitted ? `scale(${scale})` : undefined }} onPointerLeave={() => setHover(null)}>
+          style={{ width: W, height: H, transform: fitted ? `scale(${scale})` : undefined }} onPointerLeave={() => setHover(null)}
+          onClick={(e) => { if (!(e.target as HTMLElement).closest('.resident')) setHover(null); }}>
           <img className="region-ground" src={`${ASSETS}${reduced ? 'ground-still' : 'ground'}.webp`} width={W} height={H} alt="" draggable={false} />
           {REGION.objects.map(([name, x, y, w, h], i) => (
             <img key={i} className="region-obj" src={`${ASSETS}obj/${name}.png`} width={w as number} height={h as number} alt="" draggable={false}
@@ -337,23 +340,32 @@ function Region({ residents, season, period }: { residents: Resident[]; season: 
             <div
               key={r.key}
               ref={(n) => { if (n) nodes.current.set(r.key, n); else nodes.current.delete(r.key); }}
-              className={`resident resident--${r.kind}${hover === r.key || sel?.key === r.key ? ' is-hover' : ''}`}
-              onPointerEnter={(e) => { if (e.pointerType !== 'touch') setHover(r.key); }}
+              className={`resident resident--${r.kind}${hover === r.key ? ' is-hover' : ''}`}
+              onPointerDown={(e) => { lastPointer.current = e.pointerType; wasOpen.current = hoverRef.current === r.key; }}
+              onPointerEnter={(e) => { if (e.pointerType !== 'touch') tip(r); }}
               onPointerLeave={(e) => { if (e.pointerType !== 'touch') setHover((h) => (h === r.key ? null : h)); }}
-              onClick={() => pick(r)}
-              onDoubleClick={() => open(r)}
-              onFocus={() => show(r)}
-              role="button"
+              // A tap shows the box first; a second tap (or any click) opens the page.
+              onClick={() => { if (lastPointer.current === 'touch' && !wasOpen.current) tip(r); else open(r); }}
+              onFocus={() => { tip(r); show(r); }}
+              onBlur={() => setHover((h) => (h === r.key ? null : h))}
+              role="link"
               tabIndex={0}
-              aria-pressed={sel?.key === r.key}
               aria-label={`${r.nickname ? `${r.nickname} the ` : ''}${r.name}, ${formatCount(r.encounters)} encounters`}
-              onKeyDown={(e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); pick(r); } }}
+              onKeyDown={(e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); open(r); } }}
             >
               {r.kind === 'water' ? <span className="resident-ripple" />
                 : r.kind === 'sky' ? <span className="resident-shadow resident-shadow--far" />
                   : r.kind !== 'ghost' && <span className="resident-shadow" />}
               <ResidentSprite id={r.id} name={r.name} />
               {sparkle?.key === r.key && <span key={sparkle.n} className="resident-sparkle" aria-hidden="true"><i /><i /><i /></span>}
+              {hover === r.key && (
+                <span className={`resident-tip resident-tip--${tipAt.x} resident-tip--${tipAt.y}`} role="tooltip"
+                  style={{ '--tip-scale': (1 / scale).toFixed(3) } as CSSProperties}>
+                  <b>{(r.nickname || r.name).toUpperCase()}{GENDER_SYMBOL[r.gender] ? <span className={`gender gender--${r.gender}`}> {GENDER_SYMBOL[r.gender]}</span> : null} <span className="route-star">★</span>{r.nickname && <span className="route-species"> {r.name}</span>}</b>
+                  <span>{[r.location, r.season].filter(Boolean).join(' · ')}</span>
+                  <span>{[`${formatCount(r.encounters)} encounters`, shortDate(r.caughtAt)].filter(Boolean).join(' · ')}</span>
+                </span>
+              )}
             </div>
           ))}
           <div className="route-tint" aria-hidden="true" />
@@ -366,16 +378,6 @@ function Region({ residents, season, period }: { residents: Resident[]; season: 
         </button>
       )}
       </div>
-      {sel && (
-        <div className="route-box" aria-live="polite">
-          <div className="route-box-text">
-            <b>{(sel.nickname || sel.name).toUpperCase()}{GENDER_SYMBOL[sel.gender] ? <span className={`gender gender--${sel.gender}`}> {GENDER_SYMBOL[sel.gender]}</span> : null} <span className="route-star">★</span>{sel.nickname && <span className="route-species"> {sel.name}</span>}</b>
-            <span>{[sel.location, sel.season, `${formatCount(sel.encounters)} encounters`, shortDate(sel.caughtAt)].filter(Boolean).join(' · ')}</span>
-          </div>
-          <button type="button" className="route-open route-find" onClick={() => find(sel)}>Find</button>
-          <a className="route-open" href={href.species(sel.id)}>Open</a>
-        </div>
-      )}
     </div>
   );
 }
