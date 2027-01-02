@@ -2,7 +2,7 @@ import { readFileSync } from 'node:fs';
 import { resolve as resolvePath } from 'node:path';
 import { describe, expect, it } from 'vitest';
 import { Game } from './game';
-import { bestSpot, buildPlan, huntList, isRareSpecies, rareTargets } from './plan';
+import { bestSpot, buildPlan, huntList, isRareSpecies, rareTargets, specialHunts } from './plan';
 import { SEASONS, type GameData } from './types';
 
 const game = new Game(JSON.parse(readFileSync(resolvePath(__dirname, '../../public/data/pokemon.json'), 'utf8')) as GameData);
@@ -148,6 +148,23 @@ describe('hunt next scoring (S 8 · A 5 · B 2 · C 1)', () => {
     }
     // Alone, the same solo Arbok spot keeps its full 2.
     expect(huntList(game, [g('Arbok', 'b')], new Set(), 'Autumn')[0].score).toBe(2.1);
+  });
+});
+
+describe('special hunts (fishing and 3x)', () => {
+  const g = (species: string, priority: string) => ({ species, priority });
+  it('finds the best fishing spot this season and the other goals there', () => {
+    const [c] = specialHunts(game, [g('Cloyster', 'ss'), g('Luvdisc', 'a'), g('Octillery', 'b')], new Set(), 'Winter');
+    expect(c.name).toBe('Cloyster');
+    expect(c.spot).toMatchObject({ area: 'Undella Town', method: 'Super Rod', share: 55, via: ['Shellder'] });
+    expect(c.spot!.with.map((w) => w.name)).toEqual(['Luvdisc', 'Octillery']);
+  });
+  it('only lists SS and S goals you cannot get from a 5x horde', () => {
+    const names = specialHunts(game, [g('Wailord', 'ss'), g('Luvdisc', 'a'), g('Gardevoir', 'ss'), g('Haxorus', 'ss')], new Set(), 'Spring').map((h) => h.name);
+    expect(names).toContain('Wailord');
+    expect(names).toContain('Gardevoir');
+    expect(names).not.toContain('Luvdisc');
+    expect(names).not.toContain('Haxorus');
   });
 });
 
