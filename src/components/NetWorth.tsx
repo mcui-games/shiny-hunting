@@ -1,4 +1,3 @@
-import { useState } from 'react';
 import { formatValue, parseValue } from '../lib/data';
 import { isOwned, worthSeries } from '../lib/stats';
 import { WorthChart } from './WorthChart';
@@ -10,7 +9,7 @@ export const LEPPAS_PER_SHINY = DEFAULT_ODDS / ENCOUNTERS_PER_LEPPA;
 
 /**
  * Shiny value: the sum of each kept shiny's value, against what the same shinies would cost in
- * Leppa Berries at the odds (2,700 each). The Leppa price can be changed here.
+ * Leppa Berries at the odds (2,700 each).
  */
 export function NetWorth() {
   const store = useStore();
@@ -39,37 +38,10 @@ export function NetWorth() {
       </div>
       <div className="worth-lines">
         {line('Shinies', formatValue(shinies), kept.length > valued.length ? `${kept.length - valued.length} of ${kept.length} not valued yet` : `${valued.length} kept`)}
-        {line('At 27k per shiny', formatValue(theory), `${LEPPAS_PER_SHINY.toLocaleString('en-US')} Leppas each`, 'worth-theory')}
+        {line(`Leppa Equivalent (${LEPPAS_PER_SHINY.toLocaleString('en-US')} Leppas @ ${leppa.toLocaleString('en-US')} each)`, formatValue(theory), undefined, 'worth-theory')}
         {line(diff >= 0 ? 'Ahead by' : 'Behind by', formatValue(Math.abs(diff)), undefined, diff >= 0 ? 'worth-up' : 'worth-down')}
-        <LeppaPrice saved={saved} />
       </div>
       {series.length > 1 && <WorthChart points={series} />}
     </section>
-  );
-}
-
-/** The Leppa price, edited in place. Blank goes back to the default. */
-function LeppaPrice({ saved }: { saved: number | null }) {
-  const store = useStore();
-  const [draft, setDraft] = useState(saved === null ? '' : String(saved));
-  const [bad, setBad] = useState(false);
-  const commit = () => {
-    const v = draft.trim();
-    if (!v) { setBad(false); store.saveWorth({ leppa: '' }); return; }
-    const n = parseValue(v);
-    if (n === null || n <= 0) { setBad(true); return; }
-    setBad(false);
-    if (n !== saved) store.saveWorth({ leppa: String(n) });
-  };
-  return (
-    <div className="worth-line worth-leppa">
-      <label htmlFor="leppa-price">Leppa price</label>
-      <span className="stack" style={{ gap: 2, alignItems: 'flex-end' }}>
-        <input id="leppa-price" className="input input--compact mono worth-leppa-input" inputMode="numeric" maxLength={12}
-          placeholder={String(DEFAULT_LEPPA)} value={draft} aria-invalid={bad || undefined} aria-describedby={bad ? 'leppa-err' : undefined}
-          onChange={(e) => setDraft(e.target.value)} onBlur={commit} onKeyDown={(e) => { if (e.key === 'Enter') { e.preventDefault(); commit(); } }} />
-        {bad && <span id="leppa-err" className="small" style={{ color: 'var(--ember-ink)' }}>A price like 750 or 1.2k.</span>}
-      </span>
-    </div>
   );
 }

@@ -360,8 +360,7 @@ select:hover, .select:hover { color: var(--ink); border-color: var(--moss); }
 .worth-key { display: inline-block; width: 18px; height: 0; border-top: 2px solid var(--lagoon); }
 .worth-key--theory { border-top: 2px dashed var(--leppa); }
 .worth-up { color: var(--lagoon); } .worth-down { color: var(--ember-ink); }
-.worth-leppa { align-items: center; }
-.worth-leppa-input { width: 96px; text-align: right; }
+
 @media (max-width: 900px) { .stats-top { grid-template-columns: minmax(0, 1fr); } }
 
 /* ---------- suggestion dropdown (Combobox) ---------- */

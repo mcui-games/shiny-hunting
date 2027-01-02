@@ -68,20 +68,20 @@ export function WorthChart({ points, now = Date.now() }: { points: WorthPoint[];
   }
 
   const a = active !== null ? points[active] : null;
-  const summary = `Shiny value went from 0 on ${dateLabel(geo.t0)} to ${formatValue(geo.last.total)} today, over ${points.length - 1} shinies. At 27,000 encounters each they would be worth ${formatValue(geo.last.theory)}.`;
+  const summary = `Shiny value went from 0 on ${dateLabel(geo.t0)} to ${formatValue(geo.last.total)} today, over ${points.length - 1} shinies. In Leppas (27,000 encounters each) they would be worth ${formatValue(geo.last.theory)}.`;
 
   return (
     <div className="worth-chart" ref={box}>
       <div className="worth-chart-legend small" aria-hidden="true">
         <span><i className="worth-key worth-key--value" />Shiny value</span>
-        <span><i className="worth-key worth-key--theory" />At 27k per shiny</span>
+        <span><i className="worth-key worth-key--theory" />Leppa equivalent</span>
       </div>
       <div className="worth-chart-read small" aria-live="polite">
         {a?.catch ? (
           <>
             <span><strong>{currentSpecies(a.catch)}</strong> <span className="worth-chart-add">+{formatValue(a.added)}</span> <span className="muted">· {dateLabel(a.time)}</span></span>
             <span className="worth-read-val"><i className="worth-dot worth-dot--value" />Value <b className="mono">{formatValue(a.total)}</b></span>
-            <span className="worth-read-val worth-read-val--theory"><i className="worth-dot worth-dot--theory" />27k line <b className="mono">{formatValue(a.theory)}</b></span>
+            <span className="worth-read-val worth-read-val--theory"><i className="worth-dot worth-dot--theory" />Leppa equivalent <b className="mono">{formatValue(a.theory)}</b></span>
           </>
         ) : null}
       </div>

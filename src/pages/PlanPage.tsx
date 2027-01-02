@@ -30,7 +30,7 @@ export function PlanPage() {
 
   return (
     <div className="stack" style={{ gap: 18 }}>
-      <HuntNext open={open} caught={caught} order={order} now={now} season={season} setSeason={setSeason} />
+      <HuntNext open={open} caught={caught} order={order} season={season} setSeason={setSeason} />
       <div className="plan-cols">
         <SpecialPanel open={open} caught={caught} season={season} />
         <RarePanel open={open} caught={caught} />
@@ -44,7 +44,7 @@ export function PlanPage() {
  * (S 4 · A 2 · B 1), minus the share that's filler or duplicates. Spots scoring 0 or less
  * aren't worth the time and aren't listed.
  */
-function HuntNext({ open, caught, order, now, season, setSeason }: { open: { species: string; priority: string }[]; caught: ReadonlySet<number>; order: Season[]; now: Season; season: Season; setSeason: (s: Season) => void }) {
+function HuntNext({ open, caught, order, season, setSeason }: { open: { species: string; priority: string }[]; caught: ReadonlySet<number>; order: Season[]; season: Season; setSeason: (s: Season) => void }) {
   const d = useDerived()!;
   const top = useMemo(() => huntList(d.game, open, caught, season, TOP), [d.game, open, caught, season]);
   return (
@@ -55,7 +55,7 @@ function HuntNext({ open, caught, order, now, season, setSeason }: { open: { spe
         </div>
         <div className="segmented segmented--small" role="group" aria-label="Season">
           {order.map((s) => (
-            <button key={s} type="button" aria-pressed={season === s} onClick={() => setSeason(s)}>{s}{s === now ? ' · now' : ''}</button>
+            <button key={s} type="button" aria-pressed={season === s} onClick={() => setSeason(s)}>{s}</button>
           ))}
         </div>
       </div>
