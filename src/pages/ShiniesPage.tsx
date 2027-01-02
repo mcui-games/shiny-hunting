@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useRef, useState, type CSSProperties, type PointerEvent as RPointerEvent } from 'react';
+import { useEffect, useLayoutEffect, useMemo, useRef, useState, type CSSProperties, type PointerEvent as RPointerEvent } from 'react';
 import { spriteUrls } from '../components/Sprite';
 import { gameTime, type Period } from '../lib/clock';
 import { useDerived } from '../lib/derived';
@@ -17,6 +17,8 @@ import REGION from '../lib/region.json';
  * Each shiny hangs around its biome (water types stay in the water), strays a little now and
  * then, never walks across ground it can't be on, and keeps some room from the others. The light
  * follows the in-game time. One animation loop moves everyone by writing transforms directly.
+ * The map opens fitted to the frame (the whole valley at once); Close-up shows it full size to
+ * drag around. The choice is remembered; phones start in close-up.
  */
 
 type Kind = 'water' | 'ice' | 'fire' | 'rock' | 'desert' | 'forest' | 'ghost' | 'sky' | 'grass';
@@ -46,6 +48,18 @@ const LIFT: Record<Kind, number> = { water: 0, ice: 0, fire: 0, rock: 0, desert:
 /** Where the view opens: your house. */
 const START = REGION.start as [number, number];
 const ASSETS = `${import.meta.env.BASE_URL}region/`;
+
+type Zoom = 'fit' | 'close';
+const ZOOM_KEY = 'shinies-map-zoom';
+function savedZoom(): Zoom {
+  try {
+    const z = localStorage.getItem(ZOOM_KEY);
+    if (z === 'fit' || z === 'close') return z;
+  } catch { /* storage can be unavailable */ }
+  return typeof window !== 'undefined' && window.innerWidth < 700 ? 'close' : 'fit';
+}
+/** The fitted map is never taller than this share of the window. */
+const FIT_MAX_HEIGHT = 0.8;
 
 /** mulberry32: small, well-mixed seeded random numbers (so similar ids don't land in the same spot). */
 function rng(seed: number) {
@@ -163,18 +177,40 @@ function Region({ residents, season, period }: { residents: Resident[]; season: 
     walkers.current.set(r.key, { x, y, tx: x, ty: y, speed: lo + rand() * (hi - lo), pauseUntil: rand() * 3, facing: rand() < 0.5 ? 1 : -1, phase: rand() * 10, moving: false });
   }
 
-  // Open on the lake and the meadow.
-  useEffect(() => {
-    const el = scroller.current;
+  // Whole map or close-up. Fitted, the map is scaled to the frame's width (or the window's height).
+  const [zoom, setZoomState] = useState<Zoom>(savedZoom);
+  const setZoom = (z: Zoom) => { setZoomState(z); try { localStorage.setItem(ZOOM_KEY, z); } catch { /* ignore */ } };
+  const frame = useRef<HTMLDivElement>(null);
+  const [fit, setFit] = useState(0.7);
+  useLayoutEffect(() => {
+    const el = frame.current;
     if (!el) return;
-    el.scrollLeft = START[0] - el.clientWidth / 2;
-    el.scrollTop = START[1] - el.clientHeight / 2;
+    const measure = () => setFit(Math.min(1, (el.clientWidth - 6) / W, (window.innerHeight * FIT_MAX_HEIGHT) / H));
+    measure();
+    const ro = new ResizeObserver(measure);
+    ro.observe(el);
+    window.addEventListener('resize', measure);
+    return () => { ro.disconnect(); window.removeEventListener('resize', measure); };
   }, []);
+  const fitted = zoom === 'fit' && fit < 1;
+  const scale = fitted ? fit : 1;
+
+  // In close-up, open on the house, or on whoever Find asked for.
+  const focusOn = useRef<string | null>(null);
+  useLayoutEffect(() => {
+    const el = scroller.current;
+    if (!el || fitted) return;
+    const wk = focusOn.current ? walkers.current.get(focusOn.current) : null;
+    focusOn.current = null;
+    const [x, y] = wk ? [wk.x, wk.y] : START;
+    el.scrollLeft = x - el.clientWidth / 2;
+    el.scrollTop = y - el.clientHeight / 2;
+  }, [fitted]);
 
   // Drag the map with the mouse (touch scrolls natively).
   const drag = useRef<{ x: number; y: number; left: number; top: number; moved: boolean } | null>(null);
   const onDown = (e: RPointerEvent<HTMLDivElement>) => {
-    if (e.pointerType !== 'mouse' || e.button !== 0) return;
+    if (fitted || e.pointerType !== 'mouse' || e.button !== 0) return;
     const el = scroller.current!;
     drag.current = { x: e.clientX, y: e.clientY, left: el.scrollLeft, top: el.scrollTop, moved: false };
   };
@@ -273,17 +309,26 @@ function Region({ residents, season, period }: { residents: Resident[]; season: 
 
   const pick = (r: Resident) => { setSelected(r.key); setSparkle({ key: r.key, n: Date.now() }); };
   const open = (r: Resident) => { window.location.hash = href.species(r.id); };
-  /** Scroll a resident into view (for the keyboard and the Find button). */
+  /** Scroll a resident into view (for the keyboard); on the whole map everyone is already in view. */
   const show = (r: Resident) => {
     const el = scroller.current, wk = walkers.current.get(r.key);
-    if (el && wk) el.scrollTo({ left: wk.x - el.clientWidth / 2, top: wk.y - el.clientHeight / 2, behavior: reduced ? 'auto' : 'smooth' });
+    if (!fitted && el && wk) el.scrollTo({ left: wk.x - el.clientWidth / 2, top: wk.y - el.clientHeight / 2, behavior: reduced ? 'auto' : 'smooth' });
+  };
+  /** Find: zoom in on them (from the whole map) or scroll to them. */
+  const find = (r: Resident) => {
+    pick(r);
+    if (fitted) { focusOn.current = r.key; setZoom('close'); } else show(r);
   };
 
   return (
     <div className="route-wrap">
-      <div ref={scroller} className="region-scroll" tabIndex={0} aria-label="Region map. Drag or scroll to look around."
+      <div ref={frame} className="region-frame">
+      <div ref={scroller} className={`region-scroll${fitted ? ' region-scroll--fit' : ''}`} tabIndex={0}
+        aria-label={fitted ? 'Region map, whole valley.' : 'Region map. Drag or scroll to look around.'}
         onPointerDown={onDown} onPointerMove={onMove} onPointerUp={onUp} onPointerCancel={onUp}>
-        <div className={`route region route--${season.toLowerCase()} route--${period.toLowerCase()}`} style={{ width: W, height: H }} onPointerLeave={() => setHover(null)}>
+        <div className="region-sizer" style={{ width: W * scale, height: H * scale }}>
+        <div className={`route region route--${season.toLowerCase()} route--${period.toLowerCase()}`}
+          style={{ width: W, height: H, transform: fitted ? `scale(${scale})` : undefined }} onPointerLeave={() => setHover(null)}>
           <img className="region-ground" src={`${ASSETS}${reduced ? 'ground-still' : 'ground'}.webp`} width={W} height={H} alt="" draggable={false} />
           {REGION.objects.map(([name, x, y, w, h], i) => (
             <img key={i} className="region-obj" src={`${ASSETS}obj/${name}.png`} width={w as number} height={h as number} alt="" draggable={false}
@@ -315,6 +360,13 @@ function Region({ residents, season, period }: { residents: Resident[]; season: 
           ))}
           <div className="route-tint" aria-hidden="true" />
         </div>
+        </div>
+      </div>
+      {fit < 1 && (
+        <button type="button" className="region-zoom" onClick={() => setZoom(fitted ? 'close' : 'fit')} aria-pressed={!fitted}>
+          {fitted ? '+ Close-up' : '− Whole map'}
+        </button>
+      )}
       </div>
       {sel && (
         <div className="route-box" aria-live="polite">
@@ -322,7 +374,7 @@ function Region({ residents, season, period }: { residents: Resident[]; season: 
             <b>{(sel.nickname || sel.name).toUpperCase()}{GENDER_SYMBOL[sel.gender] ? <span className={`gender gender--${sel.gender}`}> {GENDER_SYMBOL[sel.gender]}</span> : null} <span className="route-star">★</span>{sel.nickname && <span className="route-species"> {sel.name}</span>}</b>
             <span>{[sel.location, sel.season, `${formatCount(sel.encounters)} encounters`, shortDate(sel.caughtAt)].filter(Boolean).join(' · ')}</span>
           </div>
-          <button type="button" className="route-open route-find" onClick={() => show(sel)}>Find</button>
+          <button type="button" className="route-open route-find" onClick={() => find(sel)}>Find</button>
           <a className="route-open" href={href.species(sel.id)}>Open</a>
         </div>
       )}
