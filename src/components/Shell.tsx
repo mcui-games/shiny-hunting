@@ -52,7 +52,7 @@ export function Shell({ route, children }: { route: Route; children: ReactNode }
         <nav className="nav" aria-label="Main">
           {navLink('home', href.home(), 'Tier')}
           {navLink('plan', href.plan(), 'Plan')}
-          {navLink('caught', href.caught(), 'History')}
+          {navLink('caught', href.caught(), 'Log')}
           {navLink('shinies', href.shinies(), 'Shinies')}
           {navLink('stats', href.stats(), 'Stats')}
           <span className="nav-sep" aria-hidden="true" />

@@ -336,8 +336,12 @@ select:hover, .select:hover { color: var(--ink); border-color: var(--moss); }
 .worth-line .mono { font-weight: 600; }
 .worth-chart { border-top: 1px solid var(--line); padding-top: 10px; min-width: 0; }
 .worth-chart svg { display: block; touch-action: pan-y; cursor: crosshair; }
-.worth-chart-read { min-height: 20px; margin-bottom: 4px; }
-.worth-chart-read .mono { font-weight: 700; color: var(--lagoon); }
+.worth-chart-read { min-height: 22px; margin-bottom: 4px; display: flex; flex-wrap: wrap; align-items: center; gap: 4px 14px; }
+.worth-read-val { display: inline-flex; align-items: center; gap: 5px; color: var(--moss); }
+.worth-read-val b { color: var(--lagoon); font-size: 13.5px; }
+.worth-read-val--theory b { color: var(--leppa); }
+.worth-dot { display: inline-block; width: 9px; height: 9px; border-radius: 50%; }
+.worth-dot--value { background: var(--lagoon); } .worth-dot--theory { background: var(--leppa); }
 .worth-chart-add { color: var(--lagoon); font-weight: 600; }
 .worth-chart-line { fill: none; stroke: var(--lagoon); stroke-width: 2; stroke-linejoin: round; }
 .worth-chart-area { fill: var(--lagoon-soft); }
@@ -347,16 +351,16 @@ select:hover, .select:hover { color: var(--ink); border-color: var(--moss); }
 .worth-chart-grid { stroke: var(--line); stroke-dasharray: 2 4; }
 .worth-chart-axis { stroke: var(--line-strong); }
 .worth-chart-tick { font: 500 10.5px var(--mono); fill: var(--moss); }
-.worth-chart-theory { fill: none; stroke: var(--gold-ink); stroke-width: 1.75; stroke-dasharray: 5 4; stroke-linejoin: round; }
-.worth-chart-theory-hot { fill: var(--paper); stroke: var(--gold-ink); stroke-width: 2; }
-.worth-chart-theory-read { color: var(--gold-ink); }
+.worth { --leppa: #D9691E; }
+.worth-theory { color: var(--leppa); }
+.worth-chart-theory { fill: none; stroke: var(--leppa); stroke-width: 2; stroke-dasharray: 6 4; stroke-linejoin: round; }
+.worth-chart-theory-hot { fill: var(--leppa); stroke: var(--paper); stroke-width: 2; }
 .worth-chart-legend { display: flex; gap: 16px; margin-bottom: 4px; color: var(--moss); }
 .worth-chart-legend span { display: inline-flex; align-items: center; gap: 6px; }
 .worth-key { display: inline-block; width: 18px; height: 0; border-top: 2px solid var(--lagoon); }
-.worth-key--theory { border-top: 2px dashed var(--gold-ink); }
+.worth-key--theory { border-top: 2px dashed var(--leppa); }
 .worth-up { color: var(--lagoon); } .worth-down { color: var(--ember-ink); }
-.worth-leppa { align-items: center; }
-.worth-leppa-input { width: 96px; text-align: right; }
+
 @media (max-width: 900px) { .stats-top { grid-template-columns: minmax(0, 1fr); } }
 
 /* ---------- suggestion dropdown (Combobox) ---------- */
