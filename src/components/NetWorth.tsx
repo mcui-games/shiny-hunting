@@ -39,7 +39,7 @@ export function NetWorth() {
       </div>
       <div className="worth-lines">
         {line('Shinies', formatValue(shinies), kept.length > valued.length ? `${kept.length - valued.length} of ${kept.length} not valued yet` : `${valued.length} kept`)}
-        {line('At 27k per shiny', formatValue(theory), `${LEPPAS_PER_SHINY.toLocaleString('en-US')} Leppas each`)}
+        {line('At 27k per shiny', formatValue(theory), `${LEPPAS_PER_SHINY.toLocaleString('en-US')} Leppas each`, 'worth-theory')}
         {line(diff >= 0 ? 'Ahead by' : 'Behind by', formatValue(Math.abs(diff)), undefined, diff >= 0 ? 'worth-up' : 'worth-down')}
         <LeppaPrice saved={saved} />
       </div>
