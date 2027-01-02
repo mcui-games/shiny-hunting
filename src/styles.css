@@ -620,42 +620,20 @@ input:-webkit-autofill, input:-webkit-autofill:hover, input:-webkit-autofill:foc
 
 /* ---------- shinies: Emerald-style route ---------- */
 .route-wrap { display: flex; flex-direction: column; gap: 10px; }
-.route-scroll { overflow-x: auto; overflow-y: hidden; border-radius: 16px; border: 3px solid var(--ink); box-shadow: 0 12px 40px -24px rgba(20,40,30,.35); scrollbar-width: thin; }
-.route {
-  --ground: #80C8A0; --dot: #A2DAB8; --path: #A8DCBE; --path-dot: #C8ECD6; --dirt: #D8C090; --dirt-dot: #BFA270;
-  --tree-line: #2C5A30; --tree: #4C9442; --leaf-dark: #356E32; --leaf: #86C85A; --leaf-hi: #B4E07A; --tree-shadow: #5E9E80; --trunk: #6E4A5C; --trunk-hi: #94687E;
-  --tall: #4C984C; --tall-line: #24522C; --tall-dark: #3E8442; --tall-hi: #8CD070;
-  --flower-a: #E8504A; --flower-b: #F4F8F0; --flower-mid: #F8D848;
-  --water: #5A9CE6; --ripple: #90C4F4; --pond-edge: #3E70B6; --ledge: #9C6C72; --ledge-line: #6A4252; --ledge-hi: #C8A0A2;
-  --rock: #A89C94; --rock-line: #5E5450; --rock-hi: #D4CCC4; --sign: #C8A068; --sign-edge: #7A5236;
-  position: relative; width: 100%; min-width: 1000px; aspect-ratio: 1536 / 896; overflow: hidden; isolation: isolate; user-select: none; touch-action: pan-x pan-y;
-}
-.route--summer { --ground: #74C690; --dot: #98DCB0; --path: #A2DCB8; --tree: #3F8A3A; --leaf: #7CC04E; --leaf-hi: #A8DA6A; --tall: #449446; --flower-a: #F8C830; --flower-b: #F07090; }
-.route--autumn { --ground: #A6C890; --dot: #C2DAAA; --path: #C8DCB0; --path-dot: #DCEAC8; --tree-line: #6A3A1A; --tree: #C8782C; --leaf-dark: #A85A22; --leaf: #E8A040; --leaf-hi: #F8D070; --tree-shadow: #8AA878;
-  --tall: #8AA048; --tall-line: #4A5A24; --tall-dark: #74883A; --tall-hi: #C8D070; --flower-a: #E87830; --flower-b: #F8E0A0; }
-.route--winter { --ground: #E2ECF2; --dot: #FFFFFF; --path: #D0E0EA; --path-dot: #F2F8FC; --dirt: #D6D4D0; --dirt-dot: #BEBAB4; --tree-line: #2C4A4A; --tree: #4A7A6E; --leaf-dark: #3A6058; --leaf: #E6F0F4; --leaf-hi: #FFFFFF; --tree-shadow: #C4D4DE;
-  --tall: #7A9A90; --tall-line: #3A5650; --tall-dark: #688880; --tall-hi: #E6F0F4; --flower-a: #E2ECF2; --flower-b: #E2ECF2; --flower-mid: #E2ECF2;
-  --water: #A8CCE8; --ripple: #E8F4FC; --pond-edge: #7A9CC0; --ledge: #8A7E88; --ledge-line: #5A4E5A; --ledge-hi: #C8C0C8; --rock: #B6BEC6; --rock-hi: #F2F6FA; }
-.route-tiles { position: absolute; inset: 0; width: 100%; height: 100%; display: block; }
-.t-ground { fill: var(--ground); } .t-dot { fill: var(--dot); } .t-path { fill: var(--path); } .t-path-dot { fill: var(--path-dot); } .t-dirt { fill: var(--dirt); } .t-dirt-dot { fill: var(--dirt-dot); }
-.t-tree-line { fill: var(--tree-line); } .t-tree { fill: var(--tree); } .t-leaf-dark { fill: var(--leaf-dark); } .t-leaf { fill: var(--leaf); } .t-leaf-hi { fill: var(--leaf-hi); }
-.t-tree-shadow { fill: var(--tree-shadow); } .t-trunk { fill: var(--trunk); } .t-trunk-hi { fill: var(--trunk-hi); }
-.t-tall-line { stroke: var(--tall-line); } .t-tall { fill: var(--tall); } .t-tall-dark { fill: var(--tall-dark); } .t-tall-hi { fill: var(--tall-hi); }
-.t-flower-a { fill: var(--flower-a); } .t-flower-b { fill: var(--flower-b); } .t-flower-mid { fill: var(--flower-mid); }
-.t-water { fill: var(--water); } .t-ripple { fill: var(--ripple); } .t-pond-edge { fill: var(--pond-edge); }
-.t-ledge { fill: var(--ledge); stroke: var(--ledge-line); } .t-ledge-hi { stroke: var(--ledge-hi); }
-.t-rock { fill: var(--rock); } .t-rock-line { fill: var(--rock-line); } .t-rock-hi { stroke: var(--rock-hi); }
-.t-sign-face { fill: var(--sign); } .t-sign-edge { fill: var(--sign-edge); }
-/* biomes keep their look all year */
-.t-snow { fill: #EAF2F8; } .t-snow-dot { fill: #FFFFFF; } .t-snow-shade { fill: #D2E0EA; } .t-snow-edge { fill: #A9C6DA; }
-.t-ice { fill: #B6DAF2; } .t-ice-streak { stroke: #E8F6FF; } .t-ice-edge { fill: #7FAED0; }
-.t-mound { fill: #FFFFFF; } .t-mound-shade { fill: #C6D8E6; }
-.t-crystal { fill: #D4EEFC; stroke: #6FA2C8; stroke-linejoin: round; }
-.t-stone { fill: #B4ACA2; } .t-stone-dark { fill: #8E867C; } .t-stone-hi { fill: #CEC8C0; } .t-stone-edge { fill: #7E766C; }
-.t-cave { fill: #24201E; } .t-cave-rim { fill: #6A625A; }
-.t-sand { fill: #E8D49A; } .t-sand-ripple { stroke: #D0B676; } .t-sand-dot { fill: #F6E8BE; } .t-sand-edge { fill: #C4A868; }
-.t-dune { fill: #DCC484; }
-.t-cactus { fill: #5E9C4A; stroke: #2E5A2A; stroke-linejoin: round; }
+.region-scroll { overflow: auto; height: min(680px, 72vh); border-radius: 16px; border: 3px solid var(--ink); box-shadow: 0 12px 40px -24px rgba(20,40,30,.35); cursor: grab; scrollbar-width: thin; overscroll-behavior: contain; background: #1E8AE0; }
+.region-scroll.is-dragging { cursor: grabbing; }
+.region-scroll.is-dragging .resident { pointer-events: none; }
+.region-scroll:focus-visible { outline: 3px solid var(--lagoon); outline-offset: 2px; }
+.route { position: relative; overflow: hidden; isolation: isolate; user-select: none; touch-action: pan-x pan-y; }
+.region-ground, .region-obj { position: absolute; display: block; image-rendering: pixelated; pointer-events: none; -webkit-user-drag: none; }
+.region-ground { left: 0; top: 0; }
+/* the tileset is fixed, so the season shows as a light wash over the whole valley */
+.route--summer .route-tint { background: rgba(255,214,120,.08); }
+.route--autumn .route-tint { background: rgba(214,120,40,.13); mix-blend-mode: multiply; }
+.route--winter .route-tint { background: rgba(214,232,255,.22); mix-blend-mode: screen; }
+.route-find { background: #FFFFFF; }
+.region-credit { margin: 0; font-size: 12px; }
+.region-credit a { color: inherit; }
 .route-particles { position: absolute; inset: 0; overflow: hidden; pointer-events: none; z-index: 2500; }
 .route-particles .particle { position: absolute; }
 .route-tint { position: absolute; inset: 0; z-index: 3000; pointer-events: none; }

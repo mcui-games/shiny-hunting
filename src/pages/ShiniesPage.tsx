@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useRef, useState, type CSSProperties } from 'react';
+import { useEffect, useMemo, useRef, useState, type CSSProperties, type PointerEvent as RPointerEvent } from 'react';
 import { spriteUrls } from '../components/Sprite';
 import { gameTime, type Period } from '../lib/clock';
 import { useDerived } from '../lib/derived';
@@ -6,29 +6,24 @@ import { href } from '../lib/router';
 import { currentSpecies, formatCount } from '../lib/stats';
 import { useStore } from '../lib/store';
 import { GENDER_SYMBOL, type Season } from '../lib/types';
+import REGION from '../lib/region.json';
 
 /**
- * Shinies: your kept shinies living on an Emerald-style route with four biomes: a lake, an icy
- * field, a rocky hill and a desert, around a grassy meadow with a small grove. Each one hangs
- * around its biome (water types stay in the lake), wandering a little outside it now and then
- * and keeping some room from the others. Colours follow the in-game season and time of day.
- * One animation loop moves everyone by writing transforms directly (no re-renders).
- * Loaded only when you open this tab.
+ * Shinies: your kept shinies living in a river valley you can drag around, drawn with the
+ * "Monster Taming Game Essentials" tileset by Scarloxy (CC BY 4.0). A volcano in the north-west,
+ * snow and an ice pond in the north-east, forests with a blue grove, a desert to the south, a
+ * pond, a river to the sea, and your house by the river. The map itself is pre-built by
+ * tools/region/build.py (ground image + src/lib/region.json); this page only places everyone.
+ * Each shiny hangs around its biome (water types stay in the water), strays a little now and
+ * then, never walks across ground it can't be on, and keeps some room from the others. The light
+ * follows the in-game time. One animation loop moves everyone by writing transforms directly.
  */
 
-type Kind = 'water' | 'ice' | 'rock' | 'desert' | 'ghost' | 'sky' | 'grass';
+type Kind = 'water' | 'ice' | 'fire' | 'rock' | 'desert' | 'forest' | 'ghost' | 'sky' | 'grass';
 
 interface Resident {
-  key: string;
-  id: number;
-  name: string;
-  kind: Kind;
-  encounters: number;
-  caughtAt: string;
-  location: string;
-  season: string;
-  nickname: string;
-  gender: string;
+  key: string; id: number; name: string; kind: Kind; encounters: number;
+  caughtAt: string; location: string; season: string; nickname: string; gender: string;
 }
 
 interface Walker {
@@ -36,28 +31,21 @@ interface Walker {
   speed: number; pauseUntil: number; facing: 1 | -1; phase: number; moving: boolean;
 }
 
-/** The map is 48 × 28 tiles of 32 px; everything below is in map pixels. */
-const W = 1536, H = 896;
-type Rect = [number, number, number, number]; // x0, y0, x1, y1
-/** Where each kind likes to be (feet positions). */
-const HOME: Record<Kind, Rect> = {
-  ice: [110, 196, 470, 408],
-  rock: [1074, 204, 1430, 408],
-  desert: [112, 588, 528, 792],
-  water: [1028, 586, 1410, 780],
-  ghost: [548, 548, 744, 806],
-  grass: [500, 184, 1040, 506],
-  sky: [140, 190, 1400, 760],
-};
-/** How far past its home a resident may wander. */
-const ROAM = 110;
-/** Inside the trees. */
-const BOUNDS: Rect = [84, 156, 1452, 820];
-/** The lake: water types stay inside, everyone else stays out. */
-const LAKE: Rect = [992, 552, 1440, 808];
-const inRect = (x: number, y: number, r: Rect, pad = 0) => x >= r[0] - pad && x <= r[2] + pad && y >= r[1] - pad && y <= r[3] + pad;
+/** The valley, in map pixels (32 px cells). Grids are rows of 0/1, one character per cell corner. */
+const W = REGION.w, H = REGION.h, CELL = REGION.cell;
+type Grid = string[];
+const HOMES = REGION.homes as Record<Kind, Grid>;
+const ROAMS = REGION.roam as Record<Kind, Grid>;
+const inGrid = (g: Grid, x: number, y: number) => g[Math.round(y / CELL)]?.[Math.round(x / CELL)] === '1';
+const cellsOf = (g: Grid) => g.flatMap((row, r) => [...row].flatMap((v, c) => (v === '1' ? [[c * CELL, r * CELL] as [number, number]] : [])));
+const KINDS: Kind[] = ['water', 'ice', 'fire', 'rock', 'desert', 'forest', 'ghost', 'sky', 'grass'];
+const HOME_CELLS = Object.fromEntries(KINDS.map((k) => [k, cellsOf(HOMES[k])])) as Record<Kind, [number, number][]>;
+const ROAM_CELLS = Object.fromEntries(KINDS.map((k) => [k, cellsOf(ROAMS[k])])) as Record<Kind, [number, number][]>;
 /** Height above the ground flyers and ghosts hover at. */
-const LIFT: Record<Kind, number> = { water: 0, ice: 0, rock: 0, desert: 0, grass: 0, sky: 70, ghost: 14 };
+const LIFT: Record<Kind, number> = { water: 0, ice: 0, fire: 0, rock: 0, desert: 0, forest: 0, grass: 0, sky: 56, ghost: 12 };
+/** Where the view opens: your house. */
+const START = REGION.start as [number, number];
+const ASSETS = `${import.meta.env.BASE_URL}region/`;
 
 /** mulberry32: small, well-mixed seeded random numbers (so similar ids don't land in the same spot). */
 function rng(seed: number) {
@@ -73,23 +61,34 @@ function rng(seed: number) {
 /** FNV-1a. */
 const hash = (str: string) => { let h = 2166136261; for (const c of str) { h ^= c.charCodeAt(0); h = Math.imul(h, 16777619); } return h >>> 0; };
 
-/** Ghosts by the grove, water types in the lake (Gyarados too), ice types on the ice, flyers in the air,
- * rock and steel types on the rocky hill, ground and fire types in the desert, the rest in the meadow. */
+/**
+ * Ghosts in the blue grove, water types in the river, pond and sea (Gyarados too), ice types in
+ * the snow, fire types on the volcano, flyers in the air, rock and steel types in the foothills
+ * around the volcano, ground types in the desert, grass, bug and poison types along the forest
+ * edges, the rest in the meadows.
+ */
 export const kindOf = (types: string[]): Kind =>
   types.includes('Ghost') ? 'ghost' : types.includes('Water') ? 'water' : types.includes('Ice') ? 'ice'
-    : types.includes('Flying') ? 'sky' : types.some((t) => t === 'Rock' || t === 'Steel') ? 'rock'
-      : types.some((t) => t === 'Ground' || t === 'Fire') ? 'desert' : 'grass';
+    : types.includes('Fire') ? 'fire' : types.includes('Flying') ? 'sky'
+      : types.some((t) => t === 'Rock' || t === 'Steel') ? 'rock' : types.includes('Ground') ? 'desert'
+        : types.some((t) => t === 'Grass' || t === 'Bug' || t === 'Poison') ? 'forest' : 'grass';
 
-/** A random spot this kind may go to: its home, plus some room around it (except water, which stays in the lake). */
+/** A random spot this kind may go to: its home, or (roaming) a little around it, on ground it can be on. */
 function spot(kind: Kind, r: () => number, roam: boolean): [number, number] {
-  const h = HOME[kind];
-  const pad = kind === 'water' || !roam ? 0 : ROAM;
-  for (let i = 0; i < 12; i++) {
-    const x = Math.min(BOUNDS[2], Math.max(BOUNDS[0], h[0] - pad + r() * (h[2] - h[0] + pad * 2)));
-    const y = Math.min(BOUNDS[3], Math.max(BOUNDS[1], h[1] - pad + r() * (h[3] - h[1] + pad * 2)));
-    if (kind === 'water' ? inRect(x, y, LAKE, -30) : !inRect(x, y, LAKE, 18)) return [x, y];
-  }
-  return [(h[0] + h[2]) / 2, (h[1] + h[3]) / 2];
+  const cells = (roam ? ROAM_CELLS : HOME_CELLS)[kind];
+  const grid = roam ? ROAMS[kind] : HOMES[kind];
+  if (cells.length === 0) return START;
+  const [cx, cy] = cells[Math.floor(r() * cells.length)];
+  const x = cx + (r() - 0.5) * CELL, y = cy + (r() - 0.5) * CELL;
+  return inGrid(grid, x, y) ? [x, y] : [cx, cy];
+}
+
+/** Whether a straight walk stays on ground this kind can be on (no walking across the river). */
+function clear(kind: Kind, x0: number, y0: number, x1: number, y1: number) {
+  const g = ROAMS[kind];
+  const n = Math.ceil(Math.hypot(x1 - x0, y1 - y0) / (CELL / 2));
+  for (let i = 1; i <= n; i++) if (!inGrid(g, x0 + ((x1 - x0) * i) / n, y0 + ((y1 - y0) * i) / n)) return false;
+  return true;
 }
 
 /** Of a few candidate spots, the one farthest from everyone else, so nobody piles up. */
@@ -104,7 +103,7 @@ function roomiest(kind: Kind, r: () => number, roam: boolean, others: [number, n
   return best;
 }
 
-const SPEED: Record<Kind, [number, number]> = { grass: [26, 44], desert: [22, 36], rock: [16, 28], ice: [22, 34], sky: [36, 54], water: [14, 24], ghost: [12, 20] };
+const SPEED: Record<Kind, [number, number]> = { grass: [26, 44], forest: [22, 36], desert: [22, 36], rock: [16, 28], fire: [16, 28], ice: [22, 34], sky: [36, 54], water: [14, 24], ghost: [12, 20] };
 const MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
 const shortDate = (iso: string) => { const [, m, d] = iso.split('-').map(Number); return m && d ? `${MONTHS[m - 1]} ${d}` : ''; };
 
@@ -135,17 +134,15 @@ export function ShiniesPage() {
       <h1 className="h2">Shinies</h1>
       {residents.length === 0
         ? <div className="panel"><p className="muted" style={{ margin: 0 }}>Nobody lives here yet. Your first shiny moves in when you log it.</p></div>
-        : <Route residents={residents} season={now.season} period={now.period} />}
+        : <Region residents={residents} season={now.season} period={now.period} />}
     </div>
   );
 }
 
-function Route({ residents, season, period }: { residents: Resident[]; season: Season; period: Period }) {
-  const map = useRef<HTMLDivElement>(null);
+function Region({ residents, season, period }: { residents: Resident[]; season: Season; period: Period }) {
   const scroller = useRef<HTMLDivElement>(null);
   const nodes = useRef(new Map<string, HTMLDivElement>());
   const walkers = useRef(new Map<string, Walker>());
-  const scale = useRef(1);
   const [hover, setHover] = useState<string | null>(null);
   const hoverRef = useRef<string | null>(null);
   hoverRef.current = hover;
@@ -166,24 +163,49 @@ function Route({ residents, season, period }: { residents: Resident[]; season: S
     walkers.current.set(r.key, { x, y, tx: x, ty: y, speed: lo + rand() * (hi - lo), pauseUntil: rand() * 3, facing: rand() < 0.5 ? 1 : -1, phase: rand() * 10, moving: false });
   }
 
-  // Start a phone-sized view in the middle of the map.
+  // Open on the lake and the meadow.
   useEffect(() => {
     const el = scroller.current;
-    if (el) el.scrollLeft = (el.scrollWidth - el.clientWidth) / 2;
+    if (!el) return;
+    el.scrollLeft = START[0] - el.clientWidth / 2;
+    el.scrollTop = START[1] - el.clientHeight / 2;
   }, []);
 
+  // Drag the map with the mouse (touch scrolls natively).
+  const drag = useRef<{ x: number; y: number; left: number; top: number; moved: boolean } | null>(null);
+  const onDown = (e: RPointerEvent<HTMLDivElement>) => {
+    if (e.pointerType !== 'mouse' || e.button !== 0) return;
+    const el = scroller.current!;
+    drag.current = { x: e.clientX, y: e.clientY, left: el.scrollLeft, top: el.scrollTop, moved: false };
+  };
+  const onMove = (e: RPointerEvent<HTMLDivElement>) => {
+    const g = drag.current;
+    if (!g) return;
+    const dx = e.clientX - g.x, dy = e.clientY - g.y;
+    if (!g.moved && Math.hypot(dx, dy) < 4) return;
+    if (!g.moved) { g.moved = true; e.currentTarget.setPointerCapture(e.pointerId); e.currentTarget.classList.add('is-dragging'); }
+    const el = scroller.current!;
+    el.scrollLeft = g.left - dx; el.scrollTop = g.top - dy;
+  };
+  const onUp = (e: RPointerEvent<HTMLDivElement>) => {
+    const g = drag.current;
+    drag.current = null;
+    e.currentTarget.classList.remove('is-dragging');
+    // A drag shouldn't count as a click on whoever is under the pointer.
+    if (g?.moved) {
+      const stop = (ev: Event) => { ev.stopPropagation(); ev.preventDefault(); };
+      window.addEventListener('click', stop, { capture: true, once: true });
+      setTimeout(() => window.removeEventListener('click', stop, { capture: true }), 0);
+    }
+  };
+
   useEffect(() => {
-    const el = map.current;
-    if (!el) return;
-    const measure = () => { scale.current = el.clientWidth / W; };
-    measure();
     const kinds = new Map(residents.map((r) => [r.key, r.kind]));
     const rand = rng(Date.now());
     let raf = 0;
     let last = performance.now();
 
     const draw = (t: number) => {
-      const s = scale.current;
       for (const [key, wk] of walkers.current) {
         const node = nodes.current.get(key);
         const kind = kinds.get(key);
@@ -193,8 +215,9 @@ function Route({ residents, season, period }: { residents: Resident[]; season: S
         else if (kind === 'ghost') bob = Math.sin(t * 1.1 + wk.phase) * 7;
         else if (kind === 'water') bob = Math.sin(t * 2.2 + wk.phase) * 1.2;
         else bob = wk.moving ? Math.abs(Math.sin(t * 9 + wk.phase)) * 3 : Math.sin(t * 2 + wk.phase) * 0.6;
-        node.style.transform = `translate(${(wk.x * s).toFixed(1)}px, ${((wk.y - LIFT[kind] - bob) * s).toFixed(1)}px) translate(-50%, -100%) scale(${(s * 1.05).toFixed(3)})`;
-        node.style.zIndex = String((kind === 'sky' ? 2000 : 0) + Math.round(wk.y));
+        node.style.transform = `translate(${wk.x.toFixed(1)}px, ${(wk.y - LIFT[kind] - bob).toFixed(1)}px) translate(-50%, -100%)`;
+        // Drawn in front of whatever stands behind them; flyers above everything, ghosts drift over the grove.
+        node.style.zIndex = String((kind === 'sky' ? 2000 : kind === 'ghost' ? 60 : 0) + Math.round(wk.y));
         node.dataset.facing = wk.facing === 1 ? 'right' : 'left';
         if (kind === 'ghost') node.style.opacity = (0.74 + Math.sin(t * 0.9 + wk.phase) * 0.14).toFixed(2);
       }
@@ -216,9 +239,11 @@ function Route({ residents, season, period }: { residents: Resident[]; season: S
           // Mostly short hops around home; now and then a stroll a little outside it. Away from the crowd.
           const others: [number, number][] = [];
           for (const [k, o] of walkers.current) if (k !== key) others.push([o.tx, o.ty]);
-          const [nx, ny] = roomiest(kind, rand, rand() < 0.3, others);
-          wk.tx = wk.x + (nx - wk.x) * 0.55; wk.ty = wk.y + (ny - wk.y) * 0.55;
-          if (kind !== 'water' && inRect(wk.tx, wk.ty, LAKE, 18)) { wk.tx = nx; wk.ty = ny; }
+          for (let i = 0; i < 6; i++) {
+            const [nx, ny] = roomiest(kind, rand, rand() < 0.3, others);
+            const tx = wk.x + (nx - wk.x) * 0.55, ty = wk.y + (ny - wk.y) * 0.55;
+            if (clear(kind, wk.x, wk.y, tx, ty)) { wk.tx = tx; wk.ty = ty; break; }
+          }
         } else {
           wk.x += (dx / dist) * move; wk.y += (dy / dist) * move;
           wk.moving = true;
@@ -230,9 +255,7 @@ function Route({ residents, season, period }: { residents: Resident[]; season: S
     };
     if (reduced) draw(0);
     else raf = requestAnimationFrame(step);
-    const ro = typeof ResizeObserver !== 'undefined' ? new ResizeObserver(() => { measure(); if (reduced) draw(0); }) : null;
-    ro?.observe(el);
-    return () => { cancelAnimationFrame(raf); ro?.disconnect(); };
+    return () => cancelAnimationFrame(raf);
   }, [residents, reduced]);
 
   // Now and then someone sparkles, like in the game.
@@ -250,12 +273,22 @@ function Route({ residents, season, period }: { residents: Resident[]; season: S
 
   const pick = (r: Resident) => { setSelected(r.key); setSparkle({ key: r.key, n: Date.now() }); };
   const open = (r: Resident) => { window.location.hash = href.species(r.id); };
+  /** Scroll a resident into view (for the keyboard and the Find button). */
+  const show = (r: Resident) => {
+    const el = scroller.current, wk = walkers.current.get(r.key);
+    if (el && wk) el.scrollTo({ left: wk.x - el.clientWidth / 2, top: wk.y - el.clientHeight / 2, behavior: reduced ? 'auto' : 'smooth' });
+  };
 
   return (
     <div className="route-wrap">
-      <div ref={scroller} className="route-scroll">
-        <div ref={map} className={`route route--${season.toLowerCase()} route--${period.toLowerCase()}`} onPointerLeave={() => setHover(null)}>
-          <RouteTiles />
+      <div ref={scroller} className="region-scroll" tabIndex={0} aria-label="Region map. Drag or scroll to look around."
+        onPointerDown={onDown} onPointerMove={onMove} onPointerUp={onUp} onPointerCancel={onUp}>
+        <div className={`route region route--${season.toLowerCase()} route--${period.toLowerCase()}`} style={{ width: W, height: H }} onPointerLeave={() => setHover(null)}>
+          <img className="region-ground" src={`${ASSETS}${reduced ? 'ground-still' : 'ground'}.webp`} width={W} height={H} alt="" draggable={false} />
+          {REGION.objects.map(([name, x, y, w, h], i) => (
+            <img key={i} className="region-obj" src={`${ASSETS}obj/${name}.png`} width={w as number} height={h as number} alt="" draggable={false}
+              style={{ left: (x as number) - (w as number) / 2, top: (y as number) - (h as number), zIndex: y as number }} />
+          ))}
           <Particles season={season} period={period} reduced={reduced} />
           {residents.map((r) => (
             <div
@@ -266,6 +299,7 @@ function Route({ residents, season, period }: { residents: Resident[]; season: S
               onPointerLeave={(e) => { if (e.pointerType !== 'touch') setHover((h) => (h === r.key ? null : h)); }}
               onClick={() => pick(r)}
               onDoubleClick={() => open(r)}
+              onFocus={() => show(r)}
               role="button"
               tabIndex={0}
               aria-pressed={sel?.key === r.key}
@@ -288,9 +322,14 @@ function Route({ residents, season, period }: { residents: Resident[]; season: S
             <b>{(sel.nickname || sel.name).toUpperCase()}{GENDER_SYMBOL[sel.gender] ? <span className={`gender gender--${sel.gender}`}> {GENDER_SYMBOL[sel.gender]}</span> : null} <span className="route-star">★</span>{sel.nickname && <span className="route-species"> {sel.name}</span>}</b>
             <span>{[sel.location, sel.season, `${formatCount(sel.encounters)} encounters`, shortDate(sel.caughtAt)].filter(Boolean).join(' · ')}</span>
           </div>
+          <button type="button" className="route-open route-find" onClick={() => show(sel)}>Find</button>
           <a className="route-open" href={href.species(sel.id)}>Open</a>
         </div>
       )}
+      <p className="region-credit muted">
+        Map tiles: <a href="https://scarloxy.itch.io/mpwsp01" target="_blank" rel="noreferrer">Monster Taming Game Essentials</a> by Scarloxy,{' '}
+        <a href="https://creativecommons.org/licenses/by/4.0/" target="_blank" rel="noreferrer">CC BY 4.0</a> (arranged and recoloured).
+      </p>
     </div>
   );
 }
@@ -306,7 +345,7 @@ function ResidentSprite({ id, name }: { id: number; name: string }) {
 function Particles({ season, period, reduced }: { season: Season; period: Period; reduced: boolean }) {
   const particles = useMemo(() => {
     const r = rng(hash(season + period));
-    return Array.from({ length: 26 }, () => ({ left: r() * 100, top: r() * 100, delay: -r() * 14, dur: 9 + r() * 9, size: 3 + r() * 4, drift: (r() - 0.5) * 60 }));
+    return Array.from({ length: 48 }, () => ({ left: r() * 100, top: r() * 100, delay: -r() * 14, dur: 12 + r() * 10, size: 3 + r() * 4, drift: (r() - 0.5) * 60 }));
   }, [season, period]);
   const particle = period === 'Night' && season !== 'Winter' ? 'firefly' : season === 'Winter' ? 'snow' : season === 'Autumn' ? 'leaf' : season === 'Spring' ? 'petal' : null;
   if (reduced || !particle) return null;
@@ -316,140 +355,5 @@ function Particles({ season, period, reduced }: { season: Season; period: Period
         <span key={i} className={`particle particle--${particle}`} style={{ left: `${p.left}%`, top: particle === 'firefly' ? `${25 + p.top * 0.7}%` : '-4%', width: p.size, height: p.size, animationDelay: `${p.delay}s`, animationDuration: `${p.dur}s`, '--drift': `${p.drift}px` } as CSSProperties} />
       ))}
     </div>
-  );
-}
-
-// ---------- the map: original pixel tiles in the style of Pokémon Emerald ----------
-
-const TREE_ROWS: [number, number[]][] = [[12, [26, 38]], [20, [18, 32, 46]], [28, [14, 26, 38, 50]], [36, [18, 32, 46]], [44, [24, 40]]];
-const chev = (x: number, y: number) => {
-  const X = (v: number) => +(32 + (v - 32) * 1.18).toFixed(1), Y = (v: number) => +(30 + (v - 29) * 1.18).toFixed(1);
-  return `M${X(x - 7)} ${Y(y)}L${X(x)} ${Y(y + 5)}L${X(x + 7)} ${Y(y)}L${X(x + 5)} ${Y(y - 2)}L${X(x)} ${Y(y + 1)}L${X(x - 5)} ${Y(y - 2)}Z`;
-};
-const LEAF_DARK = TREE_ROWS.flatMap(([y, xs]) => xs.map((x) => chev(x, y + 3))).join('');
-const LEAF_MID = TREE_ROWS.slice(2).flatMap(([y, xs]) => xs.map((x) => chev(x, y))).join('');
-const LEAF_HI = TREE_ROWS.slice(0, 2).flatMap(([y, xs]) => xs.map((x) => chev(x, y))).join('');
-
-const ROCKS: [number, number, number][] = [[1110, 236, 1.3], [1390, 250, 1.1], [1180, 372, 1.5], [1330, 392, 1.2], [1250, 300, 0.9], [1420, 360, 0.8], [1090, 330, 0.8]];
-const DESERT_ROCKS: [number, number, number][] = [[176, 760, 0.9], [470, 612, 0.8]];
-const CACTI: [number, number, number][] = [[150, 640, 1], [500, 770, 1.15], [330, 600, 0.85], [420, 700, 0.75]];
-const MOUNDS: [number, number, number][] = [[140, 230, 1], [440, 380, 1.2], [150, 380, 0.8]];
-const CRYSTALS: [number, number, number][] = [[440, 220, 1], [120, 310, 0.8], [300, 396, 0.9]];
-
-/** One SVG, drawn once: forest, meadow, paths, an icy field, a rocky hill with a cave, a desert, a lake and a grove. */
-function RouteTiles() {
-  return (
-    <svg className="route-tiles" viewBox={`0 0 ${W} ${H}`} aria-hidden="true" shapeRendering="crispEdges">
-      <defs>
-        <pattern id="rt-grass" width="32" height="32" patternUnits="userSpaceOnUse">
-          <rect className="t-ground" width="32" height="32" />
-          <g className="t-dot"><rect x="5" y="5" width="2" height="2" /><rect x="21" y="11" width="2" height="2" /><rect x="11" y="21" width="2" height="2" /><rect x="27" y="27" width="2" height="2" /></g>
-        </pattern>
-        <pattern id="rt-path" width="32" height="32" patternUnits="userSpaceOnUse">
-          <rect className="t-path" width="32" height="32" />
-          <g className="t-path-dot"><rect x="5" y="5" width="2" height="2" /><rect x="21" y="13" width="2" height="2" /><rect x="13" y="23" width="2" height="2" /></g>
-        </pattern>
-        <pattern id="rt-snow" width="32" height="32" patternUnits="userSpaceOnUse">
-          <rect className="t-snow" width="32" height="32" />
-          <g className="t-snow-dot"><rect x="6" y="6" width="2" height="2" /><rect x="22" y="14" width="2" height="2" /><rect x="12" y="24" width="2" height="2" /></g>
-          <g className="t-snow-shade"><rect x="18" y="4" width="4" height="2" /><rect x="3" y="18" width="4" height="2" /><rect x="25" y="26" width="4" height="2" /></g>
-        </pattern>
-        <pattern id="rt-ice" width="32" height="32" patternUnits="userSpaceOnUse">
-          <rect className="t-ice" width="32" height="32" />
-          <path className="t-ice-streak" d="M3 26 L13 16 M17 31 L29 19 M20 8 L25 3" strokeWidth="2" />
-        </pattern>
-        <pattern id="rt-stone" width="32" height="32" patternUnits="userSpaceOnUse">
-          <rect className="t-stone" width="32" height="32" />
-          <g className="t-stone-dark"><rect x="4" y="10" width="6" height="2" /><rect x="20" y="22" width="7" height="2" /><rect x="14" y="2" width="2" height="4" /></g>
-          <g className="t-stone-hi"><rect x="4" y="8" width="6" height="2" /><rect x="20" y="20" width="7" height="2" /></g>
-        </pattern>
-        <pattern id="rt-sand" width="32" height="32" patternUnits="userSpaceOnUse">
-          <rect className="t-sand" width="32" height="32" />
-          <path className="t-sand-ripple" d="M2 10 Q8 6 14 10 M18 24 Q24 20 30 24" strokeWidth="2" fill="none" />
-          <g className="t-sand-dot"><rect x="24" y="6" width="2" height="2" /><rect x="8" y="22" width="2" height="2" /></g>
-        </pattern>
-        <pattern id="rt-tall" width="32" height="32" patternUnits="userSpaceOnUse">
-          <rect className="t-ground" width="32" height="32" />
-          <g className="t-tall-line" strokeWidth="1.5" strokeLinejoin="round">
-            <path className="t-tall" d="M16 28 L3 15 L9 13 L16 21 Z M16 28 L29 15 L23 13 L16 21 Z M12 28 L16 5 L20 28 Z" />
-            <path className="t-tall-dark" d="M9 29 L1 24 L8 22 L13 27 Z M23 29 L31 24 L24 22 L19 27 Z" />
-          </g>
-          <path className="t-tall-hi" d="M15 22 L16 9 L17 22 Z M8 16 L12 17 L14 21 Z M24 16 L20 17 L18 21 Z" />
-        </pattern>
-        <pattern id="rt-tree" width="64" height="64" patternUnits="userSpaceOnUse">
-          <rect className="t-ground" width="64" height="64" />
-          <ellipse className="t-tree-shadow" cx="32" cy="60" rx="26" ry="5" />
-          <rect className="t-trunk" x="27" y="53" width="10" height="9" /><rect className="t-trunk-hi" x="29" y="53" width="4" height="9" />
-          <circle className="t-tree-line" cx="32" cy="29" r="31.5" />
-          <circle className="t-tree" cx="32" cy="29" r="28.5" />
-          <path className="t-leaf-dark" d={LEAF_DARK} />
-          <path className="t-leaf" d={LEAF_MID} />
-          <path className="t-leaf-hi" d={LEAF_HI} />
-        </pattern>
-        <pattern id="rt-flowers" width="32" height="32" patternUnits="userSpaceOnUse">
-          <rect className="t-ground" width="32" height="32" />
-          <g className="t-flower-a"><rect x="6" y="4" width="4" height="4" /><rect x="2" y="8" width="4" height="4" /><rect x="10" y="8" width="4" height="4" /><rect x="6" y="12" width="4" height="4" /></g>
-          <g className="t-flower-b"><rect x="22" y="18" width="4" height="4" /><rect x="18" y="22" width="4" height="4" /><rect x="26" y="22" width="4" height="4" /><rect x="22" y="26" width="4" height="4" /></g>
-          <g className="t-flower-mid"><rect x="6" y="8" width="4" height="4" /><rect x="22" y="22" width="4" height="4" /></g>
-        </pattern>
-        <pattern id="rt-ledge" width="32" height="24" patternUnits="userSpaceOnUse">
-          <path className="t-ledge" d="M0 7 Q8 0 16 7 Q24 0 32 7 L32 18 Q24 24 16 18 Q8 24 0 18 Z" strokeWidth="2.5" />
-          <path className="t-ledge-hi" d="M4 9 Q8 5 12 9 M20 9 Q24 5 28 9" strokeWidth="2.5" fill="none" />
-        </pattern>
-        <pattern id="rt-water" width="32" height="32" patternUnits="userSpaceOnUse">
-          <rect className="t-water" width="32" height="32" />
-          <g className="t-ripple"><rect x="4" y="8" width="10" height="2" /><rect x="18" y="22" width="10" height="2" /></g>
-        </pattern>
-        <g id="rt-rock">
-          <path className="t-rock-line" d="M-20 6 Q-22 -14 -6 -18 Q8 -24 18 -12 Q26 -2 20 8 Z" />
-          <path className="t-rock" d="M-17 4 Q-18 -12 -5 -15 Q7 -20 15 -10 Q22 -2 17 5 Z" />
-          <path className="t-rock-hi" d="M-10 -9 Q-3 -14 5 -12" fill="none" strokeWidth="3" />
-        </g>
-      </defs>
-      <rect width={W} height={H} fill="url(#rt-grass)" />
-      {/* paths */}
-      <rect x="64" y="448" width="1408" height="64" fill="url(#rt-path)" />
-      <rect x="736" y="128" width="64" height="704" fill="url(#rt-path)" />
-      {/* meadow */}
-      <rect x="512" y="160" width="192" height="160" fill="url(#rt-tall)" />
-      <rect x="832" y="320" width="192" height="96" fill="url(#rt-tall)" />
-      <rect x="832" y="576" width="128" height="160" fill="url(#rt-tall)" />
-      <rect x="864" y="192" width="128" height="64" fill="url(#rt-flowers)" />
-      <rect x="544" y="736" width="160" height="64" fill="url(#rt-flowers)" />
-      <g className="t-sign"><rect x="676" y="388" width="40" height="28" className="t-sign-edge" /><rect x="680" y="392" width="32" height="20" className="t-sign-face" /><rect x="692" y="416" width="8" height="24" className="t-sign-edge" /></g>
-      {/* ice field */}
-      <rect className="t-snow-edge" x="88" y="148" width="408" height="284" rx="26" />
-      <rect x="96" y="156" width="392" height="268" rx="22" fill="url(#rt-snow)" />
-      <rect className="t-ice-edge" x="188" y="214" width="208" height="124" rx="22" />
-      <rect x="194" y="220" width="196" height="112" rx="18" fill="url(#rt-ice)" />
-      {MOUNDS.map(([x, y, k], i) => <g key={i} transform={`translate(${x} ${y}) scale(${k})`}><ellipse className="t-mound-shade" cx="0" cy="3" rx="26" ry="10" /><ellipse className="t-mound" cx="-2" cy="0" rx="24" ry="9" /></g>)}
-      {CRYSTALS.map(([x, y, k], i) => <path key={i} className="t-crystal" transform={`translate(${x} ${y}) scale(${k})`} d="M0 -26 L9 -8 L4 6 L-4 6 L-9 -8 Z M-12 6 L-14 -8 L-8 -4 Z M12 6 L14 -10 L8 -4 Z" strokeWidth="2" />)}
-      {/* rocky hill with a cave */}
-      <rect className="t-stone-edge" x="1040" y="148" width="408" height="284" rx="26" />
-      <rect x="1048" y="156" width="392" height="268" rx="22" fill="url(#rt-stone)" />
-      <path className="t-cave-rim" d="M1196 196 L1196 170 Q1244 128 1292 170 L1292 196 Z" />
-      <path className="t-cave" d="M1206 196 L1206 174 Q1244 140 1282 174 L1282 196 Z" />
-      {ROCKS.map(([x, y, k], i) => <use key={i} href="#rt-rock" transform={`translate(${x} ${y}) scale(${k})`} />)}
-      {/* desert */}
-      <rect className="t-sand-edge" x="88" y="560" width="472" height="256" rx="26" />
-      <rect x="96" y="568" width="456" height="240" rx="22" fill="url(#rt-sand)" />
-      <ellipse className="t-dune" cx="250" cy="700" rx="90" ry="22" /><ellipse className="t-dune" cx="430" cy="640" rx="60" ry="14" />
-      {CACTI.map(([x, y, k], i) => (
-        <g key={i} className="t-cactus" transform={`translate(${x} ${y}) scale(${k})`} strokeWidth="2.5">
-          <path d="M-5 4 L-5 -30 Q0 -36 5 -30 L5 4 Z M-5 -12 L-14 -12 L-14 -22 L-10 -22 L-10 -16 L-5 -16 Z M5 -6 L14 -6 L14 -18 L10 -18 L10 -10 L5 -10 Z" />
-        </g>
-      ))}
-      {DESERT_ROCKS.map(([x, y, k], i) => <use key={i} href="#rt-rock" transform={`translate(${x} ${y}) scale(${k})`} />)}
-      <rect x="96" y="528" width="448" height="24" fill="url(#rt-ledge)" />
-      {/* lake */}
-      <rect className="t-pond-edge" x="984" y="544" width="464" height="272" rx="34" />
-      <rect x="992" y="552" width="448" height="256" rx="28" fill="url(#rt-water)" />
-      {/* forest and grove */}
-      <rect width={W} height="128" fill="url(#rt-tree)" />
-      <rect x="0" y="128" width="64" height={H - 128} fill="url(#rt-tree)" />
-      <rect x="1472" y="128" width="64" height={H - 128} fill="url(#rt-tree)" />
-      <rect x="64" y="832" width="1408" height="64" fill="url(#rt-tree)" />
-      <rect x="576" y="576" width="128" height="128" fill="url(#rt-tree)" />
-    </svg>
   );
 }
