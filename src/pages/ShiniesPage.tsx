@@ -143,7 +143,7 @@ export function ShiniesPage() {
 
   return (
     <div className="stack" style={{ gap: 14 }}>
-      <h1 className="h2">Home</h1>
+      <h1 className="h2">Shiny Valley <span className="title-count">· {residents.length} {residents.length === 1 ? 'Shiny' : 'Shinies'}</span></h1>
       {residents.length === 0
         ? <div className="panel"><p className="muted" style={{ margin: 0 }}>Nobody lives here yet. Your first shiny moves in when you log it.</p></div>
         : <Region residents={residents} season={now.season} period={now.period} />}
@@ -376,10 +376,6 @@ function Region({ residents, season, period }: { residents: Resident[]; season: 
           <a className="route-open" href={href.species(sel.id)}>Open</a>
         </div>
       )}
-      <p className="region-credit muted">
-        Map tiles: <a href="https://scarloxy.itch.io/mpwsp01" target="_blank" rel="noreferrer">Monster Taming Game Essentials</a> by Scarloxy,{' '}
-        <a href="https://creativecommons.org/licenses/by/4.0/" target="_blank" rel="noreferrer">CC BY 4.0</a> (arranged and recoloured).
-      </p>
     </div>
   );
 }
