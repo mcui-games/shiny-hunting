@@ -1,102 +1,75 @@
-import { useEffect, useRef, useState, type FormEvent } from 'react';
+import { useState } from 'react';
 import { formatValue, parseValue } from '../lib/data';
 import { isOwned, worthSeries } from '../lib/stats';
 import { WorthChart } from './WorthChart';
 import { useStore } from '../lib/store';
-import { WORTH_ITEMS, WORTH_LABEL } from '../lib/types';
+import { DEFAULT_LEPPA, DEFAULT_ODDS, ENCOUNTERS_PER_LEPPA } from '../lib/types';
+
+/** Leppas one shiny takes at the odds: 27,000 encounters ÷ 10 per Leppa = 2,700. */
+export const LEPPAS_PER_SHINY = DEFAULT_ODDS / ENCOUNTERS_PER_LEPPA;
 
 /**
- * Net worth: shiny value (sum of each kept shiny's value, not editable here) plus amounts you
- * type in: cosmetics and Pokeyen on hand. The ⋯ button opens an editor.
+ * Shiny value: the sum of each kept shiny's value, against what the same shinies would cost in
+ * Leppa Berries at the odds (2,700 each). The Leppa price can be changed here.
  */
 export function NetWorth() {
   const store = useStore();
   const kept = store.rows.caught.filter(isOwned);
   const valued = kept.filter((c) => parseValue(c.value) !== null);
   const shinies = valued.reduce((s, c) => s + (parseValue(c.value) ?? 0), 0);
-  const manual = Object.fromEntries(store.rows.worth.map((w) => [w.item, parseValue(w.value) ?? 0]));
-  const total = shinies + WORTH_ITEMS.reduce((s, i) => s + (manual[i] ?? 0), 0);
-  const [editing, setEditing] = useState(false);
-  const base = WORTH_ITEMS.reduce((s, i) => s + (manual[i] ?? 0), 0);
-  const series = worthSeries(store.rows.caught, base, (c) => parseValue(c.value));
+  const saved = parseValue(store.rows.worth.find((w) => w.item === 'leppa')?.value);
+  const leppa = saved ?? DEFAULT_LEPPA;
+  const perShiny = LEPPAS_PER_SHINY * leppa;
+  const theory = valued.length * perShiny;
+  const diff = shinies - theory;
+  const series = worthSeries(store.rows.caught, 0, (c) => parseValue(c.value), perShiny);
 
-  const line = (label: string, n: number, note?: string) => (
+  const line = (label: string, n: string, note?: string, tone?: string) => (
     <div className="worth-line">
       <span>{label}{note && <span className="small muted"> · {note}</span>}</span>
-      <span className="mono" title={n.toLocaleString('en-US')}>{formatValue(n)}</span>
+      <span className={`mono${tone ? ` ${tone}` : ''}`}>{n}</span>
     </div>
   );
 
   return (
     <section className="tile worth" aria-labelledby="worth-h">
-      <div className="row row--between" style={{ alignItems: 'flex-start' }}>
-        <div className="stack" style={{ gap: 4 }}>
-          <span id="worth-h" className="eyebrow">Net worth</span>
-          <span className="tile-big tile-big--mono" title={total.toLocaleString('en-US')}>{formatValue(total)}</span>
-        </div>
-        {!editing && <button type="button" className="mini-more worth-edit" aria-label="Edit net worth" onClick={() => setEditing(true)}>⋯</button>}
+      <div className="stack" style={{ gap: 4 }}>
+        <span id="worth-h" className="eyebrow">Shiny value</span>
+        <span className="tile-big tile-big--mono" title={shinies.toLocaleString('en-US')}>{formatValue(shinies)}</span>
       </div>
-      {editing ? (
-        <WorthEditor shinies={shinies} onDone={() => setEditing(false)} />
-      ) : (
-        <div className="worth-lines">
-          {line('Shinies', shinies, kept.length > valued.length ? `${kept.length - valued.length} of ${kept.length} not valued yet` : undefined)}
-          {WORTH_ITEMS.map((i) => <div key={i}>{line(WORTH_LABEL[i], manual[i] ?? 0)}</div>)}
-        </div>
-      )}
-      {!editing && series.length > 1 && <WorthChart points={series} />}
+      <div className="worth-lines">
+        {line('Shinies', formatValue(shinies), kept.length > valued.length ? `${kept.length - valued.length} of ${kept.length} not valued yet` : `${valued.length} kept`)}
+        {line('At 27k per shiny', formatValue(theory), `${LEPPAS_PER_SHINY.toLocaleString('en-US')} Leppas each`)}
+        {line(diff >= 0 ? 'Ahead by' : 'Behind by', formatValue(Math.abs(diff)), undefined, diff >= 0 ? 'worth-up' : 'worth-down')}
+        <LeppaPrice saved={saved} />
+      </div>
+      {series.length > 1 && <WorthChart points={series} />}
     </section>
   );
 }
 
-function WorthEditor({ shinies, onDone }: { shinies: number; onDone: () => void }) {
+/** The Leppa price, edited in place. Blank goes back to the default. */
+function LeppaPrice({ saved }: { saved: number | null }) {
   const store = useStore();
-  const current = Object.fromEntries(store.rows.worth.map((w) => [w.item, w.value]));
-  const [draft, setDraft] = useState<Record<string, string>>(() =>
-    Object.fromEntries(WORTH_ITEMS.map((i) => [i, current[i] ? formatPlain(current[i]) : ''])));
-  const [errors, setErrors] = useState<Record<string, string>>({});
-  const first = useRef<HTMLInputElement>(null);
-  useEffect(() => first.current?.focus(), []);
-
-  function save(e: FormEvent) {
-    e.preventDefault();
-    const er: Record<string, string> = {};
-    const out: Record<string, string> = {};
-    for (const i of WORTH_ITEMS) {
-      const v = draft[i].trim();
-      if (!v) { out[i] = ''; continue; }
-      const n = parseValue(v);
-      if (n === null) er[i] = 'An amount like 2500000 or 2.5M.';
-      else out[i] = String(n);
-    }
-    setErrors(er);
-    if (Object.keys(er).length) return;
-    store.saveWorth(out);
-    onDone();
-  }
-
+  const [draft, setDraft] = useState(saved === null ? '' : String(saved));
+  const [bad, setBad] = useState(false);
+  const commit = () => {
+    const v = draft.trim();
+    if (!v) { setBad(false); store.saveWorth({ leppa: '' }); return; }
+    const n = parseValue(v);
+    if (n === null || n <= 0) { setBad(true); return; }
+    setBad(false);
+    if (n !== saved) store.saveWorth({ leppa: String(n) });
+  };
   return (
-    <form className="stack" style={{ gap: 10 }} onSubmit={save} onKeyDown={(e) => { if (e.key === 'Escape') onDone(); }}>
-      <div className="worth-line">
-        <span>Shinies</span>
-        <span className="mono">{formatValue(shinies)}</span>
-      </div>
-      {WORTH_ITEMS.map((i, n) => (
-        <div key={i} className="field">
-          <label htmlFor={`worth-${i}`}>{WORTH_LABEL[i]}</label>
-          <input id={`worth-${i}`} ref={n === 0 ? first : undefined} className="input input--compact mono" style={{ width: '100%' }} maxLength={30} placeholder="e.g. 2.5M"
-            value={draft[i]} onChange={(e) => setDraft((d) => ({ ...d, [i]: e.target.value }))}
-            aria-invalid={errors[i] ? true : undefined} aria-describedby={errors[i] ? `worth-${i}-err` : undefined} />
-          {errors[i] && <span id={`worth-${i}-err`} className="small" style={{ color: 'var(--ember-ink)' }}>{errors[i]}</span>}
-        </div>
-      ))}
-      <div className="row" style={{ gap: 8 }}>
-        <button type="submit" className="btn btn--small btn--primary">Save</button>
-        <button type="button" className="btn btn--small btn--ghost" onClick={onDone}>Cancel</button>
-      </div>
-    </form>
+    <div className="worth-line worth-leppa">
+      <label htmlFor="leppa-price">Leppa price</label>
+      <span className="stack" style={{ gap: 2, alignItems: 'flex-end' }}>
+        <input id="leppa-price" className="input input--compact mono worth-leppa-input" inputMode="numeric" maxLength={12}
+          placeholder={String(DEFAULT_LEPPA)} value={draft} aria-invalid={bad || undefined} aria-describedby={bad ? 'leppa-err' : undefined}
+          onChange={(e) => setDraft(e.target.value)} onBlur={commit} onKeyDown={(e) => { if (e.key === 'Enter') { e.preventDefault(); commit(); } }} />
+        {bad && <span id="leppa-err" className="small" style={{ color: 'var(--ember-ink)' }}>A price like 750 or 1.2k.</span>}
+      </span>
+    </div>
   );
 }
-
-/** 2500000 -> "2,500,000" for the input. */
-const formatPlain = (v: string) => (/^\d+$/.test(v) ? Number(v).toLocaleString('en-US') : v);

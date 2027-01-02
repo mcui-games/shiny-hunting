@@ -385,6 +385,10 @@ describe('worthSeries', () => {
     expect(pts[0].time).toBe(catchTime('2026-09-23 21:04'));
     expect(pts.map((p) => p.catch?.id ?? null)).toEqual([null, 'a', 'b']);
   });
+  it('steps the 27k line up by the same amount for each of those shinies', () => {
+    const pts = worthSeries(caught, 0, (c) => parseValue(c.value), 2_025_000);
+    expect(pts.map((p) => p.theory)).toEqual([0, 2_025_000, 4_050_000]);
+  });
   it('is empty with nothing kept and valued', () => {
     expect(worthSeries([], 5, () => 1)).toEqual([]);
   });
