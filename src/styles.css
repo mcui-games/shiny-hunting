@@ -622,6 +622,15 @@ input:-webkit-autofill, input:-webkit-autofill:hover, input:-webkit-autofill:foc
 .route-wrap { display: flex; flex-direction: column; gap: 10px; }
 .region-scroll { overflow: auto; height: min(680px, 72vh); border-radius: 16px; border: 3px solid var(--ink); box-shadow: 0 12px 40px -24px rgba(20,40,30,.35); cursor: grab; scrollbar-width: thin; overscroll-behavior: contain; background: #1E8AE0; }
 .region-scroll.is-dragging { cursor: grabbing; }
+.region-frame { position: relative; }
+.region-scroll--fit { height: auto; overflow: hidden; cursor: default; display: flex; justify-content: center; }
+.region-sizer { position: relative; flex: none; }
+.region-sizer > .route { transform-origin: 0 0; }
+/* scaled down, smooth beats uneven pixels */
+.region-scroll--fit .region-ground, .region-scroll--fit .region-obj, .region-scroll--fit .resident-img { image-rendering: auto; }
+.region-zoom { position: absolute; top: 12px; right: 12px; z-index: 5; font: 600 13px/1 var(--mono); padding: 8px 12px; border-radius: 10px; border: 2px solid #2D3E78; background: #FFFFFF; color: #1C2433; cursor: pointer; box-shadow: 0 2px 0 rgba(22,32,29,.18); }
+.region-zoom:hover { background: #EEF2FF; }
+.region-zoom:focus-visible { outline: 3px solid var(--lagoon); outline-offset: 2px; }
 .region-scroll.is-dragging .resident { pointer-events: none; }
 .region-scroll:focus-visible { outline: 3px solid var(--lagoon); outline-offset: 2px; }
 .route { position: relative; overflow: hidden; isolation: isolate; user-select: none; touch-action: pan-x pan-y; }
