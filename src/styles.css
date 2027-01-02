@@ -640,21 +640,13 @@ input:-webkit-autofill, input:-webkit-autofill:hover, input:-webkit-autofill:foc
 .route--summer .route-tint { background: rgba(255,214,120,.08); }
 .route--autumn .route-tint { background: rgba(214,120,40,.13); mix-blend-mode: multiply; }
 .route--winter .route-tint { background: rgba(214,232,255,.22); mix-blend-mode: screen; }
-.route-find { background: #FFFFFF; }
 .title-count { font-size: .6em; font-weight: 500; color: var(--moss); letter-spacing: 0; }
 .route-particles { position: absolute; inset: 0; overflow: hidden; pointer-events: none; z-index: 2500; }
 .route-particles .particle { position: absolute; }
 .route-tint { position: absolute; inset: 0; z-index: 3000; pointer-events: none; }
 .route--morning .route-tint { background: rgba(255,200,150,.14); }
 .route--night .route-tint { background: rgba(28,38,110,.4); mix-blend-mode: multiply; }
-.route-box { display: flex; align-items: center; gap: 16px; padding: 12px 14px 12px 20px; background: #FFFFFF; border: 4px solid #2D3E78; border-radius: 12px; box-shadow: inset 0 0 0 3px #A8B8F0, 0 4px 0 rgba(22,32,29,.18); font-family: 'Pixelify Sans', var(--mono); }
-.route-box-text { display: flex; flex-direction: column; gap: 4px; flex: 1; min-width: 0; }
-.route-box-text b { font-size: 20px; font-weight: 700; color: #1C2433; letter-spacing: .02em; }
-.route-box-text span { font-size: 16px; color: #3A4458; }
 .route-star { color: #C08A10; }
-.route-open { flex: none; display: inline-flex; align-items: center; height: 44px; padding: 0 18px; border: 3px solid #2D3E78; border-radius: 8px; background: #EEF2FF; color: #2D3E78; font: 700 15px 'Pixelify Sans', var(--mono); text-decoration: none; }
-.route-open:hover { background: #DDE5FF; }
-@media (max-width: 560px) { .route-box-text b { font-size: 17px; } .route-box-text span { font-size: 14px; } }
 
 .particle { border-radius: 50%; z-index: 2500; animation-name: fall; animation-timing-function: linear; animation-iteration-count: infinite; }
 .particle--snow { background: #fff; opacity: .9; }
@@ -667,6 +659,19 @@ input:-webkit-autofill, input:-webkit-autofill:hover, input:-webkit-autofill:foc
 .resident { position: absolute; left: 0; top: 0; cursor: pointer; transform-origin: 50% 100%; will-change: transform; display: flex; flex-direction: column; align-items: center; outline: none; }
 .resident-img { display: block; image-rendering: pixelated; max-width: 110px; max-height: 110px; filter: drop-shadow(0 1px 0 rgba(0,0,0,.08)); transition: filter .2s; }
 .resident[data-facing='right'] .resident-img { transform: scaleX(-1); }
+.resident.is-hover { z-index: 9000 !important; }
+.resident--ghost .resident-img { opacity: var(--ghost, .8); }
+.resident--ghost.is-hover .resident-img { opacity: 1; }
+/* the hover box: a small in-game text box, kept at normal size however small the map is drawn */
+.resident-tip { position: absolute; bottom: calc(100% + 8px); left: 50%; transform: translateX(-50%) scale(var(--tip-scale, 1)); transform-origin: 50% 100%; display: flex; flex-direction: column; gap: 2px; padding: 8px 12px; background: #FFFFFF; border: 3px solid #2D3E78; border-radius: 10px; box-shadow: inset 0 0 0 2px #A8B8F0, 0 3px 0 rgba(22,32,29,.2); font-family: 'Pixelify Sans', var(--mono); white-space: nowrap; pointer-events: none; text-align: left; }
+.resident-tip b { font-size: 16px; font-weight: 700; color: #1C2433; letter-spacing: .02em; }
+.resident-tip span { font-size: 13px; color: #3A4458; }
+.resident-tip .route-species { font-size: 13px; }
+.resident-tip--below { bottom: auto; top: calc(100% + 8px); transform-origin: 50% 0; }
+.resident-tip--left { left: 0; transform: scale(var(--tip-scale, 1)); transform-origin: 0 100%; }
+.resident-tip--right { left: auto; right: 0; transform: scale(var(--tip-scale, 1)); transform-origin: 100% 100%; }
+.resident-tip--left.resident-tip--below { transform-origin: 0 0; }
+.resident-tip--right.resident-tip--below { transform-origin: 100% 0; }
 .resident.is-hover .resident-img, .resident:focus-visible .resident-img { filter: drop-shadow(0 0 6px rgba(255,230,120,.95)) drop-shadow(0 0 2px #fff); }
 .resident-shadow { position: absolute; bottom: -3px; width: 60%; height: 9px; border-radius: 50%; background: rgba(30,50,20,.22); filter: blur(1px); }
 .route--winter .resident-shadow { background: rgba(60,80,110,.18); }
