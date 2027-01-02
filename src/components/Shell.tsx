@@ -16,7 +16,7 @@ export function Shell({ route, children }: { route: Route; children: ReactNode }
   const fileInput = useRef<HTMLInputElement>(null);
   const [imported, setImported] = useState<ImportResult | null>(null);
   const section =
-    route.page === 'species' ? 'home'
+    route.page === 'species' ? 'tier'
       : route.page === 'catch-new' || route.page === 'catch-edit' ? 'caught'
         : route.page;
 
@@ -50,10 +50,10 @@ export function Shell({ route, children }: { route: Route; children: ReactNode }
         </a>
         <Clock />
         <nav className="nav" aria-label="Main">
-          {navLink('home', href.home(), 'Tier')}
+          {navLink('home', href.home(), 'Home')}
           {navLink('plan', href.plan(), 'Plan')}
+          {navLink('tier', href.tier(), 'Tier')}
           {navLink('caught', href.caught(), 'Log')}
-          {navLink('shinies', href.shinies(), 'Shinies')}
           {navLink('stats', href.stats(), 'Stats')}
           <span className="nav-sep" aria-hidden="true" />
           <button type="button" className="btn" onClick={() => fileInput.current?.click()}>Import</button>

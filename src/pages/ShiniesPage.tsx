@@ -58,8 +58,6 @@ function savedZoom(): Zoom {
   } catch { /* storage can be unavailable */ }
   return typeof window !== 'undefined' && window.innerWidth < 700 ? 'close' : 'fit';
 }
-/** The fitted map is never taller than this share of the window. */
-const FIT_MAX_HEIGHT = 0.8;
 
 /** mulberry32: small, well-mixed seeded random numbers (so similar ids don't land in the same spot). */
 function rng(seed: number) {
@@ -145,7 +143,7 @@ export function ShiniesPage() {
 
   return (
     <div className="stack" style={{ gap: 14 }}>
-      <h1 className="h2">Shinies</h1>
+      <h1 className="h2">Home</h1>
       {residents.length === 0
         ? <div className="panel"><p className="muted" style={{ margin: 0 }}>Nobody lives here yet. Your first shiny moves in when you log it.</p></div>
         : <Region residents={residents} season={now.season} period={now.period} />}
@@ -185,12 +183,12 @@ function Region({ residents, season, period }: { residents: Resident[]; season: 
   useLayoutEffect(() => {
     const el = frame.current;
     if (!el) return;
-    const measure = () => setFit(Math.min(1, (el.clientWidth - 6) / W, (window.innerHeight * FIT_MAX_HEIGHT) / H));
+    // Fill the frame's width exactly (the 3 px border on each side aside), so there's no gap at the sides.
+    const measure = () => setFit(Math.min(1, (el.clientWidth - 6) / W));
     measure();
     const ro = new ResizeObserver(measure);
     ro.observe(el);
-    window.addEventListener('resize', measure);
-    return () => { ro.disconnect(); window.removeEventListener('resize', measure); };
+    return () => ro.disconnect();
   }, []);
   const fitted = zoom === 'fit' && fit < 1;
   const scale = fitted ? fit : 1;
