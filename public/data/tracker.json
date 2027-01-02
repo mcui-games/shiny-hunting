@@ -32,7 +32,8 @@
     {"id":"s029","species":"Swinub","nickname":"Klaus","current_form":"Mamoswine","caught_at":"2026-12-25 12:57","encounters":2330,"method":"5x horde","location":"Ice Path (B2F)","season":"Winter","gender":"male","nature":"Docile","ability":"Snow Cloak","ivs":"19/1/15/31/13/22","status":"kept","value":2000000,"screenshot":"s029-swinub.webp"},
     {"id":"s030","species":"Medicham","nickname":"Chi-Chi","caught_at":"2026-12-28 12:43","encounters":41683,"method":"5x horde","location":"Mt. Coronet (Center)","season":"Winter","gender":"female","nature":"Hasty","ability":"Pure Power","ivs":"8/31/18/15/17/19","status":"kept","value":3000000,"screenshot":"s030-medicham.webp"},
     {"id":"s031","species":"Marill","nickname":"Marin","current_form":"Azumarill","caught_at":"2026-12-29 18:26","encounters":14805,"method":"5x horde","location":"Route 11","season":"Winter","gender":"female","nature":"Relaxed","ability":"Thick Fat","ivs":"14/22/21/31/26/1","status":"kept","value":3000000,"screenshot":"s031-marill.webp"},
-    {"id":"s032","species":"Poliwhirl","nickname":"Froppy","current_form":"Politoed","caught_at":"2026-12-30 01:50","encounters":8170,"method":"5x horde","location":"Blackthorn City","season":"Winter","gender":"female","nature":"Mild","ability":"Damp","ivs":"17/26/4/20/31/27","status":"kept","value":2600000,"screenshot":"s032-poliwhirl.webp","note":"Damp or Drizzle User"}
+    {"id":"s032","species":"Poliwhirl","nickname":"Froppy","current_form":"Politoed","caught_at":"2026-12-30 01:50","encounters":8170,"method":"5x horde","location":"Blackthorn City","season":"Winter","gender":"female","nature":"Mild","ability":"Damp","ivs":"17/26/4/20/31/27","status":"kept","value":2600000,"screenshot":"s032-poliwhirl.webp","note":"Damp or Drizzle User"},
+    {"id":"s033","species":"Golbat","nickname":"Moka","current_form":"Crobat","caught_at":"2027-01-01 22:49","encounters":34706,"method":"5x horde","location":"Mt. Silver Cave (3F)","season":"Winter","gender":"female","nature":"Gentle","ability":"Inner Focus","ivs":"31/19/19/0/23/23","status":"kept","value":1500000,"screenshot":"s033-golbat.webp"}
   ],
   "goals": [
     {"species":"Aerodactyl","priority":"a"},
@@ -125,7 +126,7 @@
     {"species":"Slowbro","priority":"a"},
     {"species":"Shiftry","priority":"b"},
     {"species":"Magmortar","priority":"s"},
-    {"species":"Delibird","priority":"s"},
+    {"species":"Delibird","priority":"ss"},
     {"species":"Zebstrika","priority":"b"},
     {"species":"Dugtrio","priority":"b"},
     {"species":"Magcargo","priority":"s"},
@@ -224,7 +225,8 @@
     {"species":"Emolga","priority":"c"},
     {"species":"Carracosta","priority":"c"},
     {"species":"Vespiquen","priority":"c"},
-    {"species":"Braviary","priority":"b"}
+    {"species":"Braviary","priority":"b"},
+    {"species":"Vanilluxe","priority":"b"}
   ],
   "notes": [],
   "worth": {"cosmetics":3600000, "pokeyen":1000000}
