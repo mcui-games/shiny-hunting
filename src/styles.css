@@ -641,8 +641,7 @@ input:-webkit-autofill, input:-webkit-autofill:hover, input:-webkit-autofill:foc
 .route--autumn .route-tint { background: rgba(214,120,40,.13); mix-blend-mode: multiply; }
 .route--winter .route-tint { background: rgba(214,232,255,.22); mix-blend-mode: screen; }
 .route-find { background: #FFFFFF; }
-.region-credit { margin: 0; font-size: 12px; }
-.region-credit a { color: inherit; }
+.title-count { font-size: .6em; font-weight: 500; color: var(--moss); letter-spacing: 0; }
 .route-particles { position: absolute; inset: 0; overflow: hidden; pointer-events: none; z-index: 2500; }
 .route-particles .particle { position: absolute; }
 .route-tint { position: absolute; inset: 0; z-index: 3000; pointer-events: none; }
