@@ -42,7 +42,7 @@ export function cleanText(raw: unknown, max: number, multiline = false): { text:
 
 // ---------- tracker.json ----------
 // All of your data lives in one file: { version, caught: [...], goals: [...], notes: [...], worth: {...} }.
-// `worth` is an object ({"pokemon": 5000000, "cosmetics": 1200000}); internally it's rows like the rest.
+// `worth` is an object of settings ({"leppa": 750}); internally it's rows like the rest.
 // Blank fields are left out, encounters and values are numbers. Everything read from it goes
 // through the normalizers below, exactly like edits made on the site.
 

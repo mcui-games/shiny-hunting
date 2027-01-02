@@ -139,7 +139,9 @@ export class DexIndex {
 export const formatCount = (n: number | null | undefined) => (n === null || n === undefined ? '—' : n.toLocaleString('en-US'));
 
 /** One step on the net worth graph: the running total right after this shiny was caught. */
-export interface WorthPoint { time: number; total: number; added: number; catch: CatchRow | null }
+export interface WorthPoint { time: number; total: number; added: number; catch: CatchRow | null;
+  /** What the same shinies would cost at the odds: count so far × `perShiny`. */
+  theory: number }
 
 /** "2026-09-23 21:04" (or just the date) -> local time in ms. Junk -> null. */
 export function catchTime(raw: string | undefined): number | null {
@@ -150,22 +152,25 @@ export function catchTime(raw: string | undefined): number | null {
 }
 
 /**
- * Net worth over time. Starts at `base` (cosmetics + Pokeyen as entered today) on the first
- * kept shiny's catch date, then steps up by each kept, valued shiny's value when it was caught.
- * Sold, traded or fled shinies don't count; neither do kept ones with no value or no date.
+ * Shiny value over time. Starts at `base` on the first kept shiny's catch date, then steps up by
+ * each kept, valued shiny's value when it was caught. `theory` steps up by `perShiny` for the same
+ * shinies (e.g. 27,000 encounters' worth of Leppas). Sold, traded or fled shinies don't count;
+ * neither do kept ones with no value or no date.
  */
-export function worthSeries(caught: CatchRow[], base: number, value: (c: CatchRow) => number | null): WorthPoint[] {
+export function worthSeries(caught: CatchRow[], base: number, value: (c: CatchRow) => number | null, perShiny = 0): WorthPoint[] {
   const steps = caught
     .filter(isOwned)
     .map((c) => ({ c, time: catchTime(c.caught_at), v: value(c) }))
     .filter((x): x is { c: CatchRow; time: number; v: number } => x.time !== null && x.v !== null)
     .sort((a, b) => a.time - b.time);
   if (steps.length === 0) return [];
-  const out: WorthPoint[] = [{ time: steps[0].time, total: base, added: 0, catch: null }];
+  const out: WorthPoint[] = [{ time: steps[0].time, total: base, added: 0, catch: null, theory: base }];
   let total = base;
+  let theory = base;
   for (const s of steps) {
     total += s.v;
-    out.push({ time: s.time, total, added: s.v, catch: s.c });
+    theory += perShiny;
+    out.push({ time: s.time, total, added: s.v, catch: s.c, theory });
   }
   return out;
 }

@@ -103,7 +103,7 @@ interface Store {
   saveGoal: (row: GoalRow, previousSpecies?: string) => void;
   deleteGoal: (species: string) => void;
   saveNote: (species: string, notes: string) => void;
-  /** Set the manual net-worth amounts (pokeyen, as typed; blank clears). */
+  /** Set saved settings such as the Leppa price (pokeyen, as typed; blank clears). */
   saveWorth: (values: Partial<Record<string, string>>) => void;
   /** True when this browser refused to save edits (storage full, blocked, private mode). */
   storageFailed: boolean;
