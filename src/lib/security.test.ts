@@ -137,10 +137,11 @@ describe('URL hash', () => {
 });
 
 describe('routes', () => {
-  it('home is the default; old #/goals links land on home; dex has its own route', () => {
+  it('home (the map) is the default; old #/shinies links land there; Tier has its own route', () => {
     expect(parseHash('')).toEqual({ page: 'home' });
-    expect(parseHash('#/goals')).toEqual({ page: 'home' });
-    expect(parseHash('#/dex')).toEqual({ page: 'home' });
-    expect(parseHash('#/shinies')).toEqual({ page: 'shinies' });
+    expect(parseHash('#/shinies')).toEqual({ page: 'home' });
+    expect(parseHash('#/tier')).toEqual({ page: 'tier' });
+    expect(parseHash('#/goals')).toEqual({ page: 'tier' });
+    expect(parseHash('#/dex')).toEqual({ page: 'tier' });
   });
 });

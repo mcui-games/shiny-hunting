@@ -3,7 +3,7 @@ import { useEffect, useState } from 'react';
 export type Route =
   | { page: 'home' }
   | { page: 'plan' }
-  | { page: 'shinies' }
+  | { page: 'tier' }
   | { page: 'species'; id: number }
   | { page: 'caught' }
   | { page: 'stats' }
@@ -25,9 +25,10 @@ export function parseHash(hash: string): Route {
     }
     case 'plan': return { page: 'plan' };
     case 'caught': return { page: 'caught' };
-    case 'shinies': return { page: 'shinies' };
-    case 'dex': return { page: 'home' }; // the Dex list is gone: everything is on the Tier page now
-    case 'goals': return { page: 'home' }; // the old Goals page is part of Home now
+    case 'tier': return { page: 'tier' };
+    case 'shinies': return { page: 'home' }; // the Shinies map is Home now
+    case 'dex': return { page: 'tier' }; // the Dex list is gone: everything is on the Tier page now
+    case 'goals': return { page: 'tier' }; // the old Goals page is part of the Tier page now
     case 'stats': return { page: 'stats' };
     case 'catch':
       if (parts[1] === 'new') return { page: 'catch-new', species: params.get('species')?.slice(0, 40) ?? undefined };
@@ -38,9 +39,10 @@ export function parseHash(hash: string): Route {
 }
 
 export const href = {
+  /** Home: the region map with your shinies. */
   home: () => '#/',
   plan: () => '#/plan',
-  shinies: () => '#/shinies',
+  tier: () => '#/tier',
   species: (id: number) => `#/p/${id}`,
   caught: () => '#/caught',
   stats: () => '#/stats',

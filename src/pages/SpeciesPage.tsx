@@ -15,7 +15,7 @@ export function SpeciesPage({ id }: { id: number }) {
   if (!sp) {
     return (
       <div className="stack">
-        <BackLink href={href.home()}>Back</BackLink>
+        <BackLink href={href.tier()}>Back</BackLink>
         <p className="empty">There's no Pokémon #{id} in Gen 1–5.</p>
       </div>
     );
@@ -26,7 +26,7 @@ export function SpeciesPage({ id }: { id: number }) {
 
   return (
     <div className="stack" style={{ gap: 20 }}>
-      <BackLink href={href.home()}>Back</BackLink>
+      <BackLink href={href.tier()}>Back</BackLink>
       <div className="species">
         <section aria-label={sp.name} className={`hero-card${mine ? ' hero-card--gilt' : ''}`}>
           <div className="row row--between">
